@@ -1,3 +1,4 @@
+import { Theme } from "theme.slint";
 import { Glyph, QuietButton, TextButton } from "controls.slint";
 import { LiquidSurface, LiquidSurfaces } from "liquid-surface.slint";
 
@@ -40,14 +41,14 @@ component ShortcutField inherits Rectangle {
     public function focus-input() { field.focus(); }
 
     private property <length> label-height: max(20 * root.layout-pixel, 18 * root.font-pixel);
-    height: root.label-height + max(38 * root.layout-pixel, 24 * root.font-pixel);
+    height: root.label-height + max(36 * root.layout-pixel, 24 * root.font-pixel);
     Text {
         x: 0px;
         y: 0px;
         width: parent.width;
         height: root.label-height;
         text: root.label;
-        color: root.light-material ? #4b4b54 : #b5b5bd;
+        color: root.light-material ? Theme.text-secondary-light : Theme.text-secondary-dark;
         font-size: 12 * root.font-pixel;
         overflow: elide;
     }
@@ -56,21 +57,23 @@ component ShortcutField inherits Rectangle {
         y: root.label-height;
         width: parent.width;
         height: parent.height - self.y;
-        border-radius: 6 * root.layout-pixel;
+        border-radius: Theme.radius-control * root.layout-pixel;
         glass-exposure: root.glass-exposure;
-        background: self.refracted ? transparent : root.light-material ? #0000000d : #ffffff0d;
+        background: self.refracted ? transparent : root.light-material ? Theme.surface-light : Theme.surface-dark;
         border-width: 1px;
-        border-color: field.has-focus ? (root.light-material ? #00000048 : #ffffff48) : (root.light-material ? #00000012 : #ffffff12);
+        border-color: field.has-focus
+            ? (root.light-material ? Theme.focus-ring-light : Theme.focus-ring-dark)
+            : (root.light-material ? Theme.hairline-light : Theme.hairline-dark);
         field := TextInput {
-            x: 10 * root.layout-pixel;
-            width: max(0px, parent.width - 20 * root.layout-pixel);
+            x: 12 * root.layout-pixel;
+            width: max(0px, parent.width - 24 * root.layout-pixel);
             height: parent.height;
             text <=> root.value;
             enabled: root.active;
             single-line: true;
-            font-size: 14 * root.font-pixel;
-            color: root.light-material ? #202024 : #f5f5f7;
-            selection-background-color: #454552;
+            font-size: 13 * root.font-pixel;
+            color: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
+            selection-background-color: #3f3f46;
             selection-foreground-color: white;
             vertical-alignment: center;
             accessible-label: root.label;
@@ -148,40 +151,41 @@ export component AppLauncher inherits Rectangle {
         ? root.file-status != "" : root.status-text != "" || root.busy || root.query != "");
     private property <bool> footer-visible: !root.file-mode && root.status-text != "" && !root.empty-results;
     private property <float> scale: root.layout-pixel / 1px;
-    private property <length> header-height: max(48 * root.layout-pixel, 26 * root.font-pixel);
-    private property <length> body-top: root.header-height + 10 * root.layout-pixel;
-    private property <length> message-height: max(28 * root.layout-pixel, 31 * root.font-pixel);
-    private property <length> answer-title-height: max(40 * root.layout-pixel, 32 * root.font-pixel);
-    private property <length> answer-detail-height: root.answer-detail == "" ? 0px : max(28 * root.layout-pixel, 28 * root.font-pixel);
+    private property <color> ink-primary: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
+    private property <color> ink-secondary: root.light-material ? Theme.text-secondary-light : Theme.text-secondary-dark;
+    private property <color> ink-muted: root.light-material ? Theme.text-muted-light : Theme.text-muted-dark;
+    private property <length> header-height: max(44 * root.layout-pixel, 28 * root.font-pixel);
+    private property <length> body-top: root.header-height + 8 * root.layout-pixel;
+    private property <length> message-height: max(28 * root.layout-pixel, 28 * root.font-pixel);
+    private property <length> answer-title-height: max(36 * root.layout-pixel, 32 * root.font-pixel);
+    private property <length> answer-detail-height: root.answer-detail == "" ? 0px : max(24 * root.layout-pixel, 24 * root.font-pixel);
     private property <length> answer-height: 16 * root.layout-pixel + root.answer-title-height + root.answer-detail-height;
     private property <bool> answer-ready: root.normal-mode && root.answer-visible && !root.answer-busy && !root.answer-error;
     private property <int> result-count: min(root.results.length, root.answer-visible ? 4 : 6);
-    private property <length> row-height: max(42 * root.layout-pixel, root.result-text-height + 10 * root.layout-pixel);
+    private property <length> row-height: max(44 * root.layout-pixel, root.result-text-height + 12 * root.layout-pixel);
     private property <length> results-top: root.body-top + (root.answer-visible ? root.answer-height + 8 * root.layout-pixel :
-        root.answer-slow ? root.message-height + 6 * root.layout-pixel : 0px);
-    private property <length> action-row-height: max(36 * root.layout-pixel, 22 * root.font-pixel);
-    private property <length> action-rows-height: root.action-items.length * (root.action-row-height + 2 * root.layout-pixel);
+        root.answer-slow ? root.message-height + 8 * root.layout-pixel : 0px);
+    private property <length> action-row-height: max(36 * root.layout-pixel, 24 * root.font-pixel);
+    private property <length> action-rows-height: root.action-items.length * (root.action-row-height + 4 * root.layout-pixel);
     private property <length> main-bottom: root.result-count > 0 ? root.results-top + root.result-count * root.row-height :
         root.answer-visible ? root.body-top + root.answer-height :
         root.answer-slow || root.empty-message-visible ? root.body-top + root.message-height : root.header-height;
-    private property <length> status-gap: 6 * root.layout-pixel;
+    private property <length> status-gap: 8 * root.layout-pixel;
     out property <length> content-height: root.shortcut-open
         ? root.body-top + save-button.y + save-button.height + (root.action-status == "" ? 0px : root.status-gap + root.message-height)
         : root.actions-open
             ? root.body-top + root.action-rows-height + (root.action-status == "" ? 0px : root.status-gap + root.message-height)
             : root.main-bottom + (root.footer-visible ? root.status-gap + root.message-height : 0px);
     private property <float> answer-reveal: root.answer-visible ? 1 : 0;
-    animate answer-reveal { duration: root.animations-enabled ? 140ms / min(2, max(0.5, root.animation-speed)) : 0ms; easing: ease-out; }
-    private property <length> title-height: max(18 * root.layout-pixel, 15 * root.font-pixel);
-    private property <length> detail-height: max(13 * root.layout-pixel, 11 * root.font-pixel);
+    animate answer-reveal { duration: root.animations-enabled ? 140ms / min(2, max(0.5, root.animation-speed)) : 0ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    private property <length> title-height: max(18 * root.layout-pixel, 16 * root.font-pixel);
+    private property <length> detail-height: max(14 * root.layout-pixel, 12 * root.font-pixel);
     private property <length> result-text-height: root.title-height + root.detail-height;
     background: transparent;
     clip: true;
     forward-focus: search;
     changed visible => { if self.visible { root.focus-search(); } }
 
-    // Blank space belongs to the search panel too. Without this surface, a
-    // click in a row gap bubbles to the island's click-to-collapse gesture.
     TouchArea {
         x: 0px; y: 0px; width: parent.width; height: parent.height;
         clicked => { if !root.shortcut-open { root.focus-search(); } }
@@ -193,47 +197,50 @@ export component AppLauncher inherits Rectangle {
         width: parent.width;
         height: root.header-height;
         visible: root.normal-mode;
-        border-radius: 8 * root.layout-pixel;
+        border-radius: Theme.radius-card * root.layout-pixel;
         glass-exposure: self.visible ? root.glass-exposure : 0;
-        background: self.refracted ? transparent : (root.light-material ? #0000000d : #ffffff0d);
+        background: self.refracted ? transparent : (root.light-material ? Theme.surface-light : Theme.surface-dark);
         border-width: self.refracted && !search.has-focus ? 0px : 1px;
-        border-color: search.has-focus ? #ffffff25 : #ffffff10;
+        border-color: search.has-focus
+            ? (root.light-material ? Theme.hairline-strong-light : Theme.hairline-strong-dark)
+            : (root.light-material ? Theme.hairline-light : Theme.hairline-dark);
         Text {
-            x: 14 * root.layout-pixel;
+            x: 12 * root.layout-pixel;
             y: 0px;
-            width: 22 * root.layout-pixel;
+            width: 20 * root.layout-pixel;
             height: parent.height;
             text: "\u{E721}";
             font-family: "Segoe Fluent Icons";
-            font-size: 17 * root.font-pixel;
-            color: (root.light-material ? #4b4b54 : #b5b5bd);
+            font-size: 16 * root.font-pixel;
+            color: root.ink-muted;
+            horizontal-alignment: center;
             vertical-alignment: center;
         }
         if root.query == "" : Text {
-            x: 46 * root.layout-pixel;
+            x: 40 * root.layout-pixel;
             y: 0px;
-            width: max(0px, more-actions.x - self.x - 4 * root.layout-pixel);
+            width: max(0px, more-actions.x - self.x - 8 * root.layout-pixel);
             height: parent.height;
-            text: "Search apps, settings, or calculate";
-            font-size: 16 * root.font-pixel;
-            color: (root.light-material ? #4b4b54 : #a1a1ad);
+            text: "Search";
+            font-size: 15 * root.font-pixel;
+            color: root.ink-muted;
             vertical-alignment: center;
             overflow: elide;
         }
         search := TextInput {
-            x: 46 * root.layout-pixel;
+            x: 40 * root.layout-pixel;
             y: 0px;
-            width: max(0px, root.command-mode ? parent.width - self.x - 12 * root.layout-pixel : more-actions.x - self.x - 4 * root.layout-pixel);
+            width: max(0px, root.command-mode ? parent.width - self.x - 12 * root.layout-pixel : more-actions.x - self.x - 8 * root.layout-pixel);
             height: parent.height;
             text <=> root.query;
             enabled: root.normal-mode;
             single-line: true;
-            font-size: 16 * root.font-pixel;
-            color: (root.light-material ? #202024 : #f5f5f7);
-            selection-background-color: #454552;
+            font-size: 15 * root.font-pixel;
+            color: root.ink-primary;
+            selection-background-color: #3f3f46;
             selection-foreground-color: white;
             vertical-alignment: center;
-            accessible-label: "Launcher search. Use @ for apps, settings, and shortcuts, > to run a command, or file to search indexed names.";
+            accessible-label: "Search apps, settings, files, or calculate";
             edited => { root.query-edited(self.text); }
             accepted => { root.activate(root.selected-index); }
             key-pressed(event) => {
@@ -246,8 +253,8 @@ export component AppLauncher inherits Rectangle {
             glass-exposure: search-box.glass-exposure; glass-layer: 1;
             x: parent.width - self.width - 6 * root.layout-pixel;
             y: (parent.height - self.height) / 2;
-            width: 36 * root.layout-pixel;
-            height: 36 * root.layout-pixel;
+            width: 32 * root.layout-pixel;
+            height: 32 * root.layout-pixel;
             visible: !root.command-mode;
             enabled: root.visible && root.normal-mode && !root.command-mode;
             light-material: root.light-material;
@@ -269,8 +276,8 @@ export component AppLauncher inherits Rectangle {
             glass-exposure: subview-header.visible ? root.glass-exposure : 0;
             x: 0px;
             y: (parent.height - self.height) / 2;
-            width: 36 * root.layout-pixel;
-            height: 36 * root.layout-pixel;
+            width: 32 * root.layout-pixel;
+            height: 32 * root.layout-pixel;
             enabled: root.visible && !root.normal-mode;
             light-material: root.light-material;
             ui-scale: root.scale;
@@ -280,13 +287,13 @@ export component AppLauncher inherits Rectangle {
             key-pressed(event) => { return root.handle-panel-key(event); }
         }
         Text {
-            x: 46 * root.layout-pixel;
+            x: 40 * root.layout-pixel;
             width: max(0px, parent.width - self.x);
             height: parent.height;
             text: root.shortcut-open ? (root.shortcut-editing ? "Edit shortcut" : "New shortcut") : root.action-title;
-            color: root.light-material ? #202024 : #f5f5f7;
-            font-size: 16 * root.font-pixel;
-            font-weight: 600;
+            color: root.ink-primary;
+            font-size: 15 * root.font-pixel;
+            font-weight: 500;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -304,21 +311,27 @@ export component AppLauncher inherits Rectangle {
             key-pressed(event) => {
                 if event.text == Key.UpArrow { root.action-navigate(-1); return accept; }
                 if event.text == Key.DownArrow { root.action-navigate(1); return accept; }
-                    if event.text == Key.Return {
-                        if !event.repeat { root.action-activate(root.action-selected); }
-                        return accept;
-                    }
+                if event.text == Key.Return {
+                    if !event.repeat { root.action-activate(root.action-selected); }
+                    return accept;
+                }
                 return root.handle-panel-key(event);
             }
         }
         for label[index] in root.action-items : LiquidSurface {
             glass-exposure: menu.visible ? root.glass-exposure : 0; glass-pressed: action-pointer.pressed;
             x: 0px;
-            y: index * (self.height + 2 * root.layout-pixel);
+            y: index * (self.height + 4 * root.layout-pixel);
             width: parent.width;
             height: root.action-row-height;
-            border-radius: 6 * root.layout-pixel;
-            background: root.action-selected == index ? (root.light-material ? #00000016 : #ffffff16) : action-pointer.has-hover ? (root.light-material ? #0000000c : #ffffff0c) : transparent;
+            border-radius: Theme.radius-control * root.layout-pixel;
+            border-width: root.action-selected == index && !self.refracted ? 1px : 0px;
+            border-color: root.light-material ? Theme.hairline-light : Theme.hairline-dark;
+            background: root.action-selected == index
+                ? (root.light-material ? Theme.surface-active-light : Theme.surface-active-dark)
+                : action-pointer.has-hover
+                    ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+                    : transparent;
             accessible-role: button;
             accessible-label: label;
             accessible-action-default => { if menu.visible { root.action-activate(index); } }
@@ -327,7 +340,7 @@ export component AppLauncher inherits Rectangle {
                 width: max(0px, parent.width - 24 * root.layout-pixel);
                 height: parent.height;
                 text: label;
-                color: root.light-material ? #202024 : #efeff3;
+                color: root.ink-primary;
                 font-size: 13 * root.font-pixel;
                 vertical-alignment: center;
                 overflow: elide;
@@ -342,7 +355,7 @@ export component AppLauncher inherits Rectangle {
             width: parent.width;
             height: root.message-height;
             text: root.action-status;
-            color: root.light-material ? #4b4b54 : #b5b5c0;
+            color: root.ink-secondary;
             font-size: 12 * root.font-pixel;
             wrap: word-wrap;
             overflow: elide;
@@ -372,7 +385,7 @@ export component AppLauncher inherits Rectangle {
         target-field := ShortcutField {
             glass-exposure: editor.visible ? root.glass-exposure : 0;
             x: 0px;
-            y: alias-field.height + 14 * root.layout-pixel;
+            y: alias-field.height + 12 * root.layout-pixel;
             width: parent.width;
             label: "Folder path or URL";
             active: editor.visible;
@@ -387,14 +400,13 @@ export component AppLauncher inherits Rectangle {
             glass-exposure: editor.visible ? root.glass-exposure : 0;
             x: parent.width - self.width;
             y: target-field.y + target-field.height + 12 * root.layout-pixel;
-            width: max(96 * root.layout-pixel, 76 * root.font-pixel);
-            height: max(34 * root.layout-pixel, 22 * root.font-pixel);
+            width: max(112 * root.layout-pixel, 88 * root.font-pixel);
+            height: max(32 * root.layout-pixel, 24 * root.font-pixel);
             label: "Save shortcut";
+            primary: true;
             light-material: root.light-material;
             ui-scale: root.scale;
             text-scale: root.font-pixel / root.layout-pixel;
-            border-width: save-keys.has-focus ? 1px : 0px;
-            border-color: root.light-material ? #00000048 : #ffffff48;
             clicked => { root.save(); }
             accessible-action-default => { if editor.visible { root.save(); } }
             save-keys := FocusScope {
@@ -412,7 +424,7 @@ export component AppLauncher inherits Rectangle {
             width: parent.width;
             height: root.message-height;
             text: root.action-status;
-            color: root.light-material ? #4b4b54 : #b5b5c0;
+            color: root.ink-secondary;
             font-size: 12 * root.font-pixel;
             wrap: word-wrap;
             overflow: elide;
@@ -421,10 +433,11 @@ export component AppLauncher inherits Rectangle {
 
     if root.normal-mode && root.answer-slow : Text {
         y: root.body-top; width: parent.width; height: root.message-height;
-        text: "Looking up exchange rate…"; font-size: 15 * root.font-pixel;
-        color: root.light-material ? #4b4b54 : #b5b5c0;
+        text: "Looking up exchange rate…"; font-size: 14 * root.font-pixel;
+        color: root.ink-secondary;
         vertical-alignment: center;
     }
+
     answer-card := LiquidSurface {
         glass-exposure: self.visible ? root.glass-exposure * root.answer-reveal : 0;
         glass-pressed: answer-pointer.pressed;
@@ -439,32 +452,36 @@ export component AppLauncher inherits Rectangle {
         height: root.answer-height;
         visible: root.normal-mode && !root.file-mode && root.answer-visible && !root.answer-busy && root.answer-reveal > 0.001;
         opacity: root.answer-reveal;
-        border-radius: 8 * root.layout-pixel;
+        border-radius: Theme.radius-card * root.layout-pixel;
         border-width: 1px;
-        border-color: self.highlighted ? (root.light-material ? #00000036 : #ffffff36) : (root.light-material ? #00000016 : #ffffff16);
-        background: self.highlighted ? (root.light-material ? #00000013 : #ffffff13) : self.refracted ? transparent : (root.light-material ? #00000009 : #ffffff09);
+        border-color: self.highlighted
+            ? (root.light-material ? Theme.hairline-strong-light : Theme.hairline-strong-dark)
+            : (root.light-material ? Theme.hairline-light : Theme.hairline-dark);
+        background: self.highlighted
+            ? (root.light-material ? Theme.surface-active-light : Theme.surface-active-dark)
+            : self.refracted ? transparent : (root.light-material ? Theme.surface-light : Theme.surface-dark);
         clip: true;
         Text {
-            x: 14 * root.layout-pixel;
+            x: 16 * root.layout-pixel;
             y: 8 * root.layout-pixel;
-            width: max(0px, parent.width - (root.answer-ready ? 62 : 28) * root.layout-pixel);
+            width: max(0px, parent.width - (root.answer-ready ? 64 : 32) * root.layout-pixel);
             height: root.answer-title-height;
             text: root.answer-busy ? "" : root.answer-error ? "Result unavailable" : root.answer-value;
-            color: root.answer-error ? (root.light-material ? #4b4b54 : #b5b5c0) : (root.light-material ? #202024 : #f5f5f7);
-            font-size: (root.answer-busy || root.answer-error || root.answer-action ? 15 : 25) * root.font-pixel;
+            color: root.answer-error ? root.ink-secondary : root.ink-primary;
+            font-size: (root.answer-busy || root.answer-error || root.answer-action ? 15 : 24) * root.font-pixel;
             wrap: word-wrap;
             font-weight: 600;
             vertical-alignment: center;
             overflow: elide;
         }
         if root.answer-detail != "" : Text {
-            x: 14 * root.layout-pixel;
+            x: 16 * root.layout-pixel;
             y: 8 * root.layout-pixel + root.answer-title-height;
-            width: parent.width - 28 * root.layout-pixel;
+            width: parent.width - 32 * root.layout-pixel;
             height: root.answer-detail-height;
             text: root.answer-detail;
-            color: root.light-material ? #4b4b54 : #b5b5c0;
-            font-size: 11 * root.font-pixel;
+            color: root.ink-secondary;
+            font-size: 12 * root.font-pixel;
             vertical-alignment: center;
             wrap: word-wrap;
             overflow: elide;
@@ -489,10 +506,16 @@ export component AppLauncher inherits Rectangle {
         x: 0px;
         y: root.results-top + index * root.row-height;
         width: parent.width;
-        height: root.row-height - 2 * root.layout-pixel;
+        height: root.row-height - 4 * root.layout-pixel;
         visible: root.normal-mode && index < root.result-count;
-        border-radius: 6 * root.layout-pixel;
-        background: root.selected-index == index ? (root.light-material ? #00000016 : #ffffff16) : row-pointer.has-hover ? (root.light-material ? #0000000c : #ffffff0c) : transparent;
+        border-radius: Theme.radius-control * root.layout-pixel;
+        border-width: root.selected-index == index && !self.refracted ? 1px : 0px;
+        border-color: root.light-material ? Theme.hairline-light : Theme.hairline-dark;
+        background: root.selected-index == index
+            ? (root.light-material ? Theme.surface-active-light : Theme.surface-active-dark)
+            : row-pointer.has-hover
+                ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+                : transparent;
         clip: true;
         accessible-role: button;
         accessible-label: item.detail == "" ? item.title : item.title + ", " + item.detail;
@@ -500,7 +523,7 @@ export component AppLauncher inherits Rectangle {
         if item.has-icon : Image {
             x: 8 * root.layout-pixel;
             y: (parent.height - self.height) / 2;
-            width: 32 * root.layout-pixel;
+            width: 28 * root.layout-pixel;
             height: self.width;
             source: item.icon;
             image-fit: contain;
@@ -508,49 +531,50 @@ export component AppLauncher inherits Rectangle {
         if !item.has-icon : Text {
             x: 8 * root.layout-pixel;
             y: (parent.height - self.height) / 2;
-            width: 32 * root.layout-pixel;
+            width: 28 * root.layout-pixel;
             height: self.width;
             text: item.is-folder ? "\u{e8b7}" :
                 root.file-mode ? "\u{e8a5}" :
                 item.detail == "Website" || item.detail == "Recently opened · Website" ? "\u{e71b}" :
                 item.detail == "Windows Settings" || item.detail == "Windows system tool" ? "\u{e713}" : "\u{ecaa}";
             font-family: "Segoe Fluent Icons";
-            font-size: 23 * root.font-pixel;
-            color: (root.light-material ? #4b4b54 : #9999a5);
+            font-size: 18 * root.font-pixel;
+            color: root.ink-secondary;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
         Text {
-            x: 52 * root.layout-pixel;
+            x: 44 * root.layout-pixel;
             y: item.detail == "" ? 0px : max(0px, (parent.height - root.result-text-height) / 2);
-            width: max(0px, parent.width - self.x - 50 * root.layout-pixel);
+            width: max(0px, parent.width - self.x - 44 * root.layout-pixel);
             height: item.detail == "" ? parent.height : root.title-height;
             text: item.title;
-            color: (root.light-material ? #202024 : #efeff3);
-            font-size: 12 * root.font-pixel;
+            color: root.ink-primary;
+            font-size: 13 * root.font-pixel;
             font-weight: 500;
             vertical-alignment: center;
             overflow: elide;
         }
         if item.detail != "" : Text {
-            x: 52 * root.layout-pixel;
+            x: 44 * root.layout-pixel;
             y: max(0px, (parent.height - root.result-text-height) / 2) + root.title-height;
-            width: max(0px, parent.width - self.x - 50 * root.layout-pixel);
+            width: max(0px, parent.width - self.x - 44 * root.layout-pixel);
             height: root.detail-height;
             text: item.detail;
-            color: (root.light-material ? #4b4b54 : #84848e);
-            font-size: 9 * root.font-pixel;
+            color: root.ink-muted;
+            font-size: 11 * root.font-pixel;
             vertical-alignment: center;
             overflow: elide;
         }
         if row-pointer.has-hover || (root.selected-index == index && search.has-focus) : Glyph {
             light-material: root.light-material; ui-scale: root.scale;
-            x: parent.width - 44 * root.layout-pixel;
+            x: parent.width - 40 * root.layout-pixel;
             y: 0px;
-            width: 36 * root.layout-pixel;
+            width: 32 * root.layout-pixel;
             height: parent.height;
             text: "\u{e72a}";
-            font-size: 13 * root.font-pixel;
+            font-size: 12 * root.font-pixel;
+            color: root.ink-muted;
         }
         row-pointer := TouchArea {
             mouse-cursor: pointer;
@@ -564,13 +588,13 @@ export component AppLauncher inherits Rectangle {
     }
 
     if root.normal-mode && root.empty-message-visible : Text {
-        x: 6 * root.layout-pixel;
+        x: 4 * root.layout-pixel;
         y: root.body-top;
-        width: parent.width - 12 * root.layout-pixel;
+        width: parent.width - 8 * root.layout-pixel;
         height: root.message-height;
         text: root.file-mode ? root.file-status :
             root.status-text != "" ? root.status-text : root.busy ? "Preparing your applications…" : "No results";
-        color: (root.light-material ? #4b4b54 : #a1a1ad);
+        color: root.ink-secondary;
         font-size: 12 * root.font-pixel;
         vertical-alignment: center;
         wrap: word-wrap;
@@ -578,13 +602,13 @@ export component AppLauncher inherits Rectangle {
     }
 
     if root.normal-mode && root.footer-visible : Text {
-        x: 6 * root.layout-pixel;
+        x: 4 * root.layout-pixel;
         y: root.main-bottom + root.status-gap;
         height: root.message-height;
-        width: parent.width - 12 * root.layout-pixel;
+        width: parent.width - 8 * root.layout-pixel;
         text: root.status-text;
         font-size: 12 * root.font-pixel;
-        color: (root.light-material ? #4b4b54 : #b5b5c0);
+        color: root.ink-secondary;
         vertical-alignment: center;
         wrap: word-wrap;
         overflow: elide;

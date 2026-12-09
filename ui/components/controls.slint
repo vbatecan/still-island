@@ -1,4 +1,5 @@
 // Shared island controls. Animation and application state remain in the host.
+import { Theme } from "theme.slint";
 import { LiquidSurface } from "liquid-surface.slint";
 
 export component TextButton inherits LiquidSurface {
@@ -10,19 +11,60 @@ export component TextButton inherits LiquidSurface {
     in property <string> action-label: root.label;
     in property <bool> enabled: true;
     in property <bool> primary: false;
+    in property <bool> destructive: false;
     callback clicked();
     callback interaction(bool);
-    border-radius: (5 * root.scaled-pixel);
+    border-radius: Theme.radius-control * root.scaled-pixel;
     glass-pressed: root.enabled && button.pressed;
-    background: root.primary ? (root.light-material ? (button.has-hover ? #44464c : #26282d) : (button.has-hover ? white : #e4e6eb))
-        : root.refracted ? (button.has-hover ? (root.light-material ? #00000012 : #ffffff12) : transparent)
-        : !root.enabled ? (root.light-material ? #0000000a : #ffffff0a) : button.pressed ? (root.light-material ? #00000036 : #ffffff36) : button.has-hover ? (root.light-material ? #00000028 : #ffffff28) : (root.light-material ? #00000012 : #ffffff12);
+    border-width: root.refracted && !root.primary ? 0px : root.scaled-pixel;
+    border-color: root.destructive
+        ? (root.light-material ? Theme.negative-hairline-light : Theme.negative-hairline-dark)
+        : root.primary
+            ? transparent
+            : (root.light-material ? Theme.hairline-light : Theme.hairline-dark);
+    background: root.primary
+        ? (root.light-material
+            ? (button.has-hover && root.enabled ? Theme.primary-hover-light : Theme.primary-fill-light)
+            : (button.has-hover && root.enabled ? Theme.primary-hover-dark : Theme.primary-fill-dark))
+        : root.destructive
+            ? (root.light-material ? Theme.negative-fill-light : Theme.negative-fill-dark)
+            : root.refracted
+                ? (button.has-hover && root.enabled ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark) : transparent)
+                : !root.enabled
+                    ? (root.light-material ? Theme.surface-light : Theme.surface-dark)
+                    : button.pressed
+                        ? (root.light-material ? Theme.surface-pressed-light : Theme.surface-pressed-dark)
+                        : button.has-hover
+                            ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+                            : (root.light-material ? Theme.surface-light : Theme.surface-dark);
+    animate background, border-color { duration: 140ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
     accessible-role: AccessibleRole.button;
     accessible-label: root.action-label;
+    accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.clicked(); } }
-    opacity: root.enabled ? 1 : 0.35;
-    Text { text: root.label; color: root.primary == root.light-material ? white : #202024; font-size: (11 * root.scaled-pixel * root.text-scale); font-weight: root.primary ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-    button := TouchArea { enabled: root.enabled; mouse-cursor: pointer; changed pressed => { root.interaction(self.pressed); } clicked => { root.clicked(); } }
+    opacity: root.enabled ? 1 : 0.45;
+    Text {
+        x: 8 * root.scaled-pixel;
+        width: max(0px, parent.width - 16 * root.scaled-pixel);
+        height: parent.height;
+        text: root.label;
+        color: root.destructive
+            ? (root.light-material ? Theme.negative-light : Theme.negative-dark)
+            : root.primary
+                ? (root.light-material ? Theme.primary-ink-light : Theme.primary-ink-dark)
+                : (root.light-material ? Theme.text-primary-light : Theme.text-primary-dark);
+        font-size: 12 * root.scaled-pixel * root.text-scale;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    button := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        changed pressed => { root.interaction(self.pressed); }
+        clicked => { root.clicked(); }
+    }
 }
 
 export component Glyph inherits Text {
@@ -30,8 +72,8 @@ export component Glyph inherits Text {
     in property <float> ui-scale: 1;
     private property <length> scaled-pixel: 1px * root.ui-scale;
     font-family: "Segoe Fluent Icons";
-    font-size: (18 * root.scaled-pixel);
-    color: (root.light-material ? #202024 : white);
+    font-size: 16 * root.scaled-pixel;
+    color: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
     horizontal-alignment: center;
     vertical-alignment: center;
 }
@@ -43,9 +85,20 @@ export component HomeLink inherits LiquidSurface {
     callback clicked();
     callback interaction(bool);
 
+    border-radius: Theme.radius-card * root.unit;
+    border-width: root.refracted ? 0px : root.unit;
+    border-color: root.light-material
+        ? (pointer.has-hover ? Theme.hairline-strong-light : Theme.hairline-light)
+        : (pointer.has-hover ? Theme.hairline-strong-dark : Theme.hairline-dark);
     glass-pressed: pointer.pressed;
-    background: pointer.has-hover ? (root.light-material ? #00000020 : #ffffff20)
-        : root.refracted ? transparent : (root.light-material ? #00000011 : #ffffff11);
+    background: pointer.pressed
+        ? (root.light-material ? Theme.surface-pressed-light : Theme.surface-pressed-dark)
+        : pointer.has-hover
+            ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+            : root.refracted
+                ? transparent
+                : (root.light-material ? Theme.surface-light : Theme.surface-dark);
+    animate background, border-color { duration: 140ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
     accessible-role: AccessibleRole.button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
@@ -56,7 +109,7 @@ export component HomeLink inherits LiquidSurface {
         width: 12 * root.unit;
         height: parent.height;
         font-size: 10 * root.unit;
-        color: root.light-material ? #4b4b54 : #c5c5cd;
+        color: root.light-material ? Theme.text-muted-light : Theme.text-muted-dark;
         text: "\u{e76c}";
     }
     pointer := TouchArea {
@@ -75,21 +128,46 @@ export component QuietButton inherits LiquidSurface {
     in property <string> label;
     in property <bool> enabled: true;
     in property <bool> active: false;
+    in property <length> glyph-size: 15 * root.scaled-pixel;
     callback clicked();
     callback interaction(bool);
-    width: (32 * root.scaled-pixel);
-    height: (28 * root.scaled-pixel);
-    border-radius: self.height / 2;
+    width: 32 * root.scaled-pixel;
+    height: 28 * root.scaled-pixel;
+    border-radius: Theme.radius-control * root.scaled-pixel;
+    border-width: root.active && !root.refracted ? root.scaled-pixel : 0px;
+    border-color: root.light-material ? Theme.hairline-strong-light : Theme.hairline-strong-dark;
     glass-pressed: root.enabled && pointer.pressed;
-    background: root.refracted ? (root.active || pointer.has-hover ? (root.light-material ? #00000012 : #ffffff12) : transparent)
-        : root.filled ? #151517 : !root.enabled ? transparent : pointer.pressed ? (root.light-material ? #00000030 : #ffffff30) : pointer.has-hover ? (root.light-material ? #00000020 : #ffffff20) : root.active ? (root.light-material ? #00000024 : #ffffff24) : transparent;
-    opacity: root.enabled ? 1 : 0.3;
+    background: root.refracted
+        ? (root.active || (root.enabled && pointer.has-hover) ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark) : transparent)
+        : root.filled
+            ? (root.light-material ? Theme.primary-fill-light : Theme.primary-fill-dark)
+            : !root.enabled
+                ? transparent
+                : pointer.pressed
+                    ? (root.light-material ? Theme.surface-pressed-light : Theme.surface-pressed-dark)
+                    : pointer.has-hover
+                        ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+                        : root.active
+                            ? (root.light-material ? Theme.surface-active-light : Theme.surface-active-dark)
+                            : transparent;
+    animate background, border-color { duration: 140ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    opacity: root.enabled ? 1 : 0.35;
     accessible-role: AccessibleRole.button;
     accessible-label: root.label;
-    Glyph { light-material: root.light-material; ui-scale: root.ui-scale; text: root.glyph; font-size: (15 * root.scaled-pixel); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Glyph {
+        light-material: root.light-material;
+        ui-scale: root.ui-scale;
+        text: root.glyph;
+        font-size: root.glyph-size;
+        color: root.filled
+            ? (root.light-material ? Theme.primary-ink-light : Theme.primary-ink-dark)
+            : (root.light-material ? Theme.text-primary-light : Theme.text-primary-dark);
+    }
     pointer := TouchArea {
         enabled: root.enabled;
-        mouse-cursor: MouseCursor.pointer;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         changed pressed => { root.interaction(self.pressed); }
         clicked => { root.clicked(); }
     }
@@ -97,7 +175,7 @@ export component QuietButton inherits LiquidSurface {
 
 // Finite playback-state crossfade; no clock or animation remains active at rest.
 export component PlaybackButton inherits QuietButton {
-    filled: root.light-material;
+    filled: true;
     in property <bool> playing: false;
     in property <bool> motion-enabled: true;
     in property <float> motion-speed: 1;
@@ -107,9 +185,9 @@ export component PlaybackButton inherits QuietButton {
     init => { self.step-animated = false; self.glyph-mix = self.playing ? 1 : 0; self.step-animated = true; }
     changed playing => { self.glyph-mix = self.playing ? 1 : 0; }
     changed motion-enabled => { if !self.motion-enabled { self.step-animated = false; self.glyph-mix = self.playing ? 1 : 0; } else { self.step-animated = true; } }
-    animate glyph-mix { duration: root.motion-enabled && root.step-animated ? 150ms / min(2, max(0.5, root.motion-speed)) : 0ms; easing: ease-out; }
-    Glyph { light-material: root.light-material; ui-scale: root.ui-scale; color: root.refracted && root.light-material ? #202024 : white; text: "\u{e768}"; opacity: 1 - root.glyph-mix; }
-    Glyph { light-material: root.light-material; ui-scale: root.ui-scale; color: root.refracted && root.light-material ? #202024 : white; text: "\u{e769}"; opacity: root.glyph-mix; }
+    animate glyph-mix { duration: root.motion-enabled && root.step-animated ? 150ms / min(2, max(0.5, root.motion-speed)) : 0ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    Glyph { light-material: root.light-material; ui-scale: root.ui-scale; color: root.light-material ? Theme.primary-ink-light : Theme.primary-ink-dark; text: "\u{e768}"; opacity: 1 - root.glyph-mix; }
+    Glyph { light-material: root.light-material; ui-scale: root.ui-scale; color: root.light-material ? Theme.primary-ink-light : Theme.primary-ink-dark; text: "\u{e769}"; opacity: root.glyph-mix; }
 }
 
 // Keep the normalized fill, corner treatment, and optional seek thumb identical
@@ -119,16 +197,22 @@ export component ProgressTrack inherits LiquidSurface {
     in property <float> ui-scale: 1;
     private property <length> scaled-pixel: 1px * root.ui-scale;
     in property <float> value: 0;
-    in property <color> track-color: (root.light-material ? #00000028 : #ffffff28);
-    in property <color> fill-color: (root.light-material ? #202024 : #e4e4ea);
+    in property <color> track-color: root.light-material ? Theme.track-light : Theme.track-dark;
+    in property <color> fill-color: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
     in property <bool> show-thumb: false;
-    in property <length> thumb-size: (9 * root.scaled-pixel);
+    in property <length> thumb-size: 10 * root.scaled-pixel;
     in property <color> thumb-color: root.fill-color;
     private property <float> normalized: min(1, max(0, root.value));
-    height: (3 * root.scaled-pixel);
+    height: 4 * root.scaled-pixel;
     border-radius: self.height / 2;
     background: root.refracted ? transparent : root.track-color;
-    Rectangle { x: 0px; y: 0px; width: parent.width * root.normalized; height: parent.height; border-radius: parent.border-radius; background: root.fill-color; }
+    Rectangle {
+        x: 0px; y: 0px;
+        width: parent.width * root.normalized;
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: root.fill-color;
+    }
     if root.show-thumb : Rectangle {
         x: min(max(0px, parent.width - self.width), max(0px, parent.width * root.normalized - self.width / 2));
         y: (parent.height - self.height) / 2;
@@ -145,9 +229,205 @@ export component Artwork inherits Rectangle {
     in property <image> artwork;
     in property <bool> has-artwork: false;
     in property <string> placeholder-glyph: "\u{e8d6}";
-    border-radius: min((6 * root.scaled-pixel), self.width / 4);
-    background: (root.light-material ? #00000016 : #ffffff16);
+    border-radius: min(Theme.radius-chip * root.scaled-pixel, self.width / 4);
+    background: root.light-material ? Theme.surface-light : Theme.surface-dark;
+    border-width: root.scaled-pixel;
+    border-color: root.light-material ? Theme.hairline-light : Theme.hairline-dark;
     clip: true;
     if root.has-artwork : Image { x: 0px; y: 0px; width: parent.width; height: parent.height; source: root.artwork; image-fit: cover; }
-    if !root.has-artwork : Glyph { light-material: root.light-material; ui-scale: root.ui-scale; x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.placeholder-glyph; font-size: (22 * root.scaled-pixel); color: (root.light-material ? #4b4b54 : #b4b4bc); }
+    if !root.has-artwork : Glyph { light-material: root.light-material; ui-scale: root.ui-scale; x: 0px; y: 0px; width: parent.width; height: parent.height; text: root.placeholder-glyph; font-size: 20 * root.scaled-pixel; color: root.light-material ? Theme.text-muted-light : Theme.text-muted-dark; }
+}
+
+component NavTab inherits LiquidSurface {
+    in property <length> unit: 1px;
+    in property <length> font-unit: 1px;
+    in property <bool> light-material: false;
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+    callback interaction(bool);
+
+    height: 28 * root.unit;
+    width: tab-text.preferred-width + 16 * root.unit;
+    border-radius: Theme.radius-chip * root.unit;
+    border-width: root.active && !root.refracted ? root.unit : 0px;
+    border-color: root.light-material ? Theme.hairline-strong-light : Theme.hairline-strong-dark;
+    glass-pressed: pointer.pressed;
+    background: root.active
+        ? (root.light-material ? Theme.surface-active-light : Theme.surface-active-dark)
+        : pointer.has-hover
+            ? (root.light-material ? Theme.surface-hover-light : Theme.surface-hover-dark)
+            : transparent;
+    animate background, border-color { duration: 140ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    accessible-role: AccessibleRole.tab;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    tab-text := Text {
+        x: 8 * root.unit;
+        y: 0px;
+        height: parent.height;
+        text: root.label;
+        font-size: 12 * root.font-unit;
+        font-weight: root.active ? 500 : 400;
+        color: root.active
+            ? (root.light-material ? Theme.text-primary-light : Theme.text-primary-dark)
+            : (root.light-material ? Theme.text-secondary-light : Theme.text-secondary-dark);
+        vertical-alignment: center;
+    }
+    pointer := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        changed pressed => { root.interaction(self.pressed); }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Unified single-row top navigation strip shared by all expanded island panels.
+export component PanelHeader inherits Rectangle {
+    in property <length> unit: 1px;
+    in property <length> font-unit: 1px;
+    in property <bool> light-material: false;
+    in property <float> glass-exposure: 0;
+    in property <int> active-tab: 0;
+    in property <string> subview-title;
+    in property <bool> show-back: false;
+    in property <bool> show-refresh: false;
+    in property <bool> refresh-enabled: true;
+    in property <bool> pinned: false;
+    in property <bool> show-addons: true;
+    in property <bool> compact-tabs: false;
+    callback select-tab(int);
+    callback back();
+    callback refresh();
+    callback toggle-pin();
+    callback open-settings();
+    callback close-panel();
+    callback interaction(bool);
+
+    private property <float> ui-scale: root.unit / 1px;
+    private property <length> utility-width: (root.show-refresh ? 124 : 92) * root.unit;
+    height: 32 * root.unit;
+
+    if root.show-back : Rectangle {
+        x: 0px; y: 0px;
+        width: max(0px, parent.width - root.utility-width - 8 * root.unit);
+        height: parent.height;
+        QuietButton {
+            x: 0px; y: 2 * root.unit;
+            width: 28 * root.unit; height: 28 * root.unit;
+            ui-scale: root.ui-scale; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            glyph: "\u{e72b}"; glyph-size: 13 * root.unit;
+            label: "Back";
+            clicked => { root.back(); }
+            interaction(down) => { root.interaction(down); }
+        }
+        Text {
+            x: 36 * root.unit; y: 0px;
+            width: max(0px, parent.width - self.x);
+            height: parent.height;
+            text: root.subview-title;
+            font-size: 13 * root.font-unit;
+            font-weight: 500;
+            color: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if !root.show-back : HorizontalLayout {
+        x: 0px; y: 2 * root.unit;
+        width: max(0px, parent.width - root.utility-width - 8 * root.unit);
+        height: 28 * root.unit;
+        spacing: 4 * root.unit;
+        alignment: start;
+        NavTab {
+            unit: root.unit; font-unit: root.font-unit; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            label: "Home"; active: root.active-tab == 0;
+            clicked => { root.select-tab(0); }
+            interaction(down) => { root.interaction(down); }
+        }
+        NavTab {
+            unit: root.unit; font-unit: root.font-unit; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            label: "Controls"; active: root.active-tab == 1;
+            clicked => { root.select-tab(1); }
+            interaction(down) => { root.interaction(down); }
+        }
+        NavTab {
+            unit: root.unit; font-unit: root.font-unit; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            label: "Media"; active: root.active-tab == 2;
+            clicked => { root.select-tab(2); }
+            interaction(down) => { root.interaction(down); }
+        }
+        NavTab {
+            unit: root.unit; font-unit: root.font-unit; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            label: "Timer"; active: root.active-tab == 3;
+            clicked => { root.select-tab(3); }
+            interaction(down) => { root.interaction(down); }
+        }
+        if root.show-addons && !root.compact-tabs : NavTab {
+            unit: root.unit; font-unit: root.font-unit; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            label: "Add-ons"; active: root.active-tab == 4;
+            clicked => { root.select-tab(4); }
+            interaction(down) => { root.interaction(down); }
+        }
+    }
+
+    HorizontalLayout {
+        x: parent.width - self.width;
+        y: 2 * root.unit;
+        width: root.utility-width;
+        height: 28 * root.unit;
+        spacing: 4 * root.unit;
+        alignment: end;
+        if root.show-refresh : QuietButton {
+            width: 28 * root.unit; height: 28 * root.unit;
+            ui-scale: root.ui-scale; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            glyph: "\u{e72c}"; glyph-size: 13 * root.unit;
+            label: "Refresh";
+            enabled: root.refresh-enabled;
+            clicked => { root.refresh(); }
+            interaction(down) => { root.interaction(down); }
+        }
+        QuietButton {
+            width: 28 * root.unit; height: 28 * root.unit;
+            ui-scale: root.ui-scale; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            glyph: "\u{e718}"; glyph-size: 12 * root.unit;
+            label: root.pinned ? "Unpin panel" : "Pin panel";
+            active: root.pinned;
+            clicked => { root.toggle-pin(); }
+            interaction(down) => { root.interaction(down); }
+        }
+        QuietButton {
+            width: 28 * root.unit; height: 28 * root.unit;
+            ui-scale: root.ui-scale; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            glyph: "\u{e713}"; glyph-size: 13 * root.unit;
+            label: "Settings";
+            clicked => { root.open-settings(); }
+            interaction(down) => { root.interaction(down); }
+        }
+        QuietButton {
+            width: 28 * root.unit; height: 28 * root.unit;
+            ui-scale: root.ui-scale; light-material: root.light-material;
+            glass-exposure: root.glass-exposure;
+            glyph: "\u{e711}"; glyph-size: 11 * root.unit;
+            label: "Close";
+            clicked => { root.close-panel(); }
+            interaction(down) => { root.interaction(down); }
+        }
+    }
+
+    Rectangle {
+        x: 0px; y: parent.height - root.unit;
+        width: parent.width; height: root.unit;
+        background: root.light-material ? Theme.hairline-light : Theme.hairline-dark;
+    }
 }

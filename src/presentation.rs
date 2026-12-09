@@ -367,8 +367,7 @@ impl PresentationCoordinator {
         }
         self.panel = Some(panel);
     }
-    /// A hover preview is temporary; explicit navigation takes ownership via `open`.
-    pub fn open_hover(&mut self, now: u64) {
+    fn open_context(&mut self, now: u64, hover: bool) {
         if self.panel.is_none() {
             let content = self.view(now).content;
             let target = match content {
@@ -393,7 +392,7 @@ impl PresentationCoordinator {
                 if let Some(card) = interrupted {
                     self.pending.push_front(card);
                 }
-                self.hover_panel = true;
+                self.hover_panel = hover;
                 return;
             }
             self.open(
@@ -416,14 +415,15 @@ impl PresentationCoordinator {
                 },
                 now,
             );
-            self.hover_panel = true;
+            self.hover_panel = hover;
         }
     }
+    /// A hover preview is temporary; explicit navigation takes ownership via `open`.
+    pub fn open_hover(&mut self, now: u64) {
+        self.open_context(now, true);
+    }
     pub fn open_default(&mut self, now: u64) {
-        if self.panel.is_none() {
-            self.open(Panel::ControlCenter, now);
-            self.hover_panel = true;
-        }
+        self.open_context(now, false);
     }
     pub fn close_hover(&mut self, now: u64) {
         if self.hover_panel && !self.pinned() {

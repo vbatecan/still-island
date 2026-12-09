@@ -175,15 +175,21 @@ pub(super) fn setup(app: &Rc<RefCell<App>>, ui: &IslandWindow, window: &PluginMa
                     ui.set_volume_available(true);
                     ui.set_volume(46);
                     ui.invoke_hover(true);
-                    pages::open(&app, Page::ControlCenter);
+                    pages::open(&app, Page::Home);
                 }
                 1 => {
                     check(
-                        selected(&app, &Page::ControlCenter)
-                            && ui.get_control_center_mode()
+                        selected(&app, &Page::Home)
                             && ui.get_page_count() == 5
                             && ui.get_page_index() == 0,
-                        "Control Center is the first page and the expanded volume destination",
+                        "Home is the first page",
+                    );
+                    next_page(&app, &ui);
+                }
+                2 => {
+                    check(
+                        selected(&app, &Page::ControlCenter) && ui.get_control_center_mode(),
+                        "wheel Home to Control Center",
                     );
                     protected_wheel(
                         &app,
@@ -197,14 +203,10 @@ pub(super) fn setup(app: &Rc<RefCell<App>>, ui: &IslandWindow, window: &PluginMa
                     );
                     next_page(&app, &ui);
                 }
-                2 => {
-                    check(selected(&app, &Page::Home), "wheel Control Center to Home");
-                    next_page(&app, &ui);
-                }
                 3 => {
                     check(
                         selected(&app, &Page::Media) && ui.get_media_mode(),
-                        "wheel Home to Media",
+                        "wheel Control Center to Media",
                     );
                     ui.set_lyrics_available(true);
                     ui.set_lyrics_synced(false);
@@ -253,8 +255,8 @@ pub(super) fn setup(app: &Rc<RefCell<App>>, ui: &IslandWindow, window: &PluginMa
                     );
                     check(
                         (ui.get_shape_width() - 480.).abs() < 1.
-                            && (ui.get_shape_height() - 240.).abs() < 1.,
-                        "Codex default panel is 480 by 240 without font stretching",
+                            && (ui.get_shape_height() - 248.).abs() < 1.,
+                        "Codex default panel is 480 by 248 without font stretching",
                     );
                     capture(&ui, "pages-codex-default");
                     let original = ui.get_plugin_view_height();
@@ -329,9 +331,9 @@ pub(super) fn setup(app: &Rc<RefCell<App>>, ui: &IslandWindow, window: &PluginMa
                     check(
                         selected(&app, &codex())
                             && app.borrow().coordinator.panel_open()
-                            && ui.get_control_center_mode()
-                            && ui.get_page_index() == 0,
-                        "hover reentry starts at Control Center and retains compact Codex selection",
+                            && ui.get_plugin_mode()
+                            && ui.get_page_index() == 4,
+                        "hover reentry opens the active compact Codex selection",
                     );
                     pages::open(&app, codex());
                     ui.invoke_toggle_pin();

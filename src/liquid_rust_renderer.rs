@@ -467,15 +467,15 @@ impl ControlPass {
             let mut face = base;
             let tint = match lens.material {
                 GlassMaterial::Shared => None,
-                GlassMaterial::ControlDark => Some(0xcbd8e6),
-                GlassMaterial::ControlLight => Some(0x33475a),
+                GlassMaterial::ControlDark => Some((0xe8e8ec, 0.06)),
+                GlassMaterial::ControlLight => Some((0x18181c, 0.08)),
             };
-            if let Some(tint) = tint {
+            if let Some((hex, alpha)) = tint {
                 face.refraction *= 0.75;
                 face.depth = face.depth.min(5.);
                 face.dispersion *= 0.5;
                 face.frost = face.frost.clamp(2., 6.);
-                face.tint = Some(Color::hex(tint).with_alpha(0.12 * lens.exposure));
+                face.tint = Some(Color::hex(hex).with_alpha(alpha * lens.exposure));
             }
             face.depth = face.depth.min(width.min(height) * 0.32);
             face.refraction *= lens.exposure;

@@ -101,16 +101,16 @@ impl Default for Settings {
             animation_speed: 1.,
             contracted_width: 126.0,
             contracted_height: 32.0,
-            expanded_width: 360.0,
-            expanded_height: 160.0,
+            expanded_width: 400.0,
+            expanded_height: 184.0,
             media_width: 640.0,
-            media_height: 216.0,
+            media_height: 224.0,
 
             topmost: true,
             offset: 6.,
-            appearance: Appearance::LiquidGlass,
+            appearance: Appearance::Solid,
             form_factor: FormFactor::Notch,
-            notch_corner_radius: 8.,
+            notch_corner_radius: 12.,
             notch_contracted_radius: 8.,
             island_scale: 1.,
             text_scale: 1.,
@@ -228,7 +228,7 @@ impl Settings {
     /// Layout presets affect presentation only, preserving system/integration choices.
     pub fn apply_layout_preset(&mut self, preset: i32) -> bool {
         let values = match preset {
-            0 => (126., 32., 360., 160., 640., 216., 1.),
+            0 => (126., 32., 400., 184., 640., 224., 1.),
             1 => (180., 40., 480., 200., 800., 280., 1.1),
             2 => (150., 40., 420., 190., 720., 260., 1.25),
             _ => return false,
@@ -633,17 +633,21 @@ impl Appearance {
 #[cfg(test)]
 mod liquid_settings_tests {
     #[test]
-    fn fresh_settings_use_liquid_glass_and_legacy_materials_are_preserved() {
+    fn fresh_settings_use_solid_and_liquid_glass_is_preserved() {
         use super::{Appearance, Settings};
-        assert_eq!(Settings::default().appearance, Appearance::LiquidGlass);
+        assert_eq!(Settings::default().appearance, Appearance::Solid);
         assert_eq!(Settings::parse("opacity=0.4").appearance, Appearance::Solid);
         assert_eq!(
             Settings::parse("appearance=acrylic").appearance,
             Appearance::Acrylic
         );
         assert_eq!(
-            Settings::parse(&Settings::default().encode()).appearance,
+            Settings::parse("appearance=liquid-glass").appearance,
             Appearance::LiquidGlass
+        );
+        assert_eq!(
+            Settings::parse(&Settings::default().encode()).appearance,
+            Appearance::Solid
         );
     }
 
@@ -756,7 +760,7 @@ mod tests {
         assert_eq!(invalid.contracted_width, 126.);
         assert_eq!(invalid.contracted_height, 64.);
         assert_eq!(invalid.expanded_width, 320.);
-        assert_eq!(invalid.expanded_height, 160.);
+        assert_eq!(invalid.expanded_height, 184.);
         assert_eq!(invalid.media_width, 1000.);
         assert_eq!(invalid.media_height, 216.);
     }
@@ -799,7 +803,7 @@ mod tests {
     #[test]
     fn notch_radius_and_lyrics_preferences_migrate_validate_and_persist() {
         let defaults = Settings::parse("animations=false\n");
-        assert_eq!(defaults.notch_corner_radius, 8.);
+        assert_eq!(defaults.notch_corner_radius, 12.);
         assert!(defaults.online_lyrics);
         let configured = Settings::parse("notch_corner_radius=11.5\nonline_lyrics=false\n");
         assert_eq!(configured.notch_corner_radius, 11.5);
@@ -808,14 +812,14 @@ mod tests {
             Settings::parse(&configured.encode()).encode(),
             configured.encode()
         );
-        for (value, expected) in [("-1", 0.), ("99", 24.), ("NaN", 8.), ("inf", 8.)] {
+        for (value, expected) in [("-1", 0.), ("99", 24.), ("NaN", 12.), ("inf", 12.)] {
             let parsed = Settings::parse(&format!("notch_corner_radius={value}\n"));
             assert_eq!(parsed.notch_corner_radius, expected);
         }
         let mut live = configured;
         live.notch_corner_radius = f64::NAN;
         live.normalize();
-        assert_eq!(live.notch_corner_radius, 8.);
+        assert_eq!(live.notch_corner_radius, 12.);
     }
     #[test]
     fn contracted_radius_migrates_and_persists_independently_of_expanded() {
@@ -837,7 +841,7 @@ mod tests {
         ] {
             let parsed = Settings::parse(&format!("notch_contracted_radius={value}\n"));
             assert_eq!(parsed.notch_contracted_radius, expected);
-            assert_eq!(parsed.notch_corner_radius, 8.);
+            assert_eq!(parsed.notch_corner_radius, 12.);
         }
         let mut live = configured;
         live.notch_contracted_radius = f64::INFINITY;

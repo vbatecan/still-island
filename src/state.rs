@@ -5,12 +5,12 @@ use crate::shape::{FormFactor, ShapeContour};
 // lively spring's overshoot. The native window and renderer share these bounds.
 pub const OVERLAY_WIDTH: f64 = 800.0;
 pub const OVERLAY_HEIGHT: f64 = 300.0;
-pub const EXPANDED_RADIUS: f64 = 12.0;
-pub const NOTCH_EXPANDED_RADIUS: f64 = 8.0;
-pub const CONTROL_CENTER_WIDE: f64 = 540.0;
-pub const CONTROL_CENTER_DEVICE_HEIGHT: f64 = 404.0;
-const CONTROL_CENTER_STACK_HEIGHT: f64 = 370.0;
-const CONTROL_CENTER_RADIUS: f64 = 24.0;
+pub const EXPANDED_RADIUS: f64 = 16.0;
+pub const NOTCH_EXPANDED_RADIUS: f64 = 12.0;
+pub const CONTROL_CENTER_WIDE: f64 = 520.0;
+pub const CONTROL_CENTER_DEVICE_HEIGHT: f64 = 408.0;
+const CONTROL_CENTER_STACK_HEIGHT: f64 = 384.0;
+const CONTROL_CENTER_RADIUS: f64 = 16.0;
 const DISPLAY_MARGIN: f64 = 24.0;
 const OVERSHOOT_ALLOWANCE: f64 = 0.2;
 /// Base layout dimensions, independent of user zoom and Windows DPI.
@@ -28,10 +28,10 @@ impl Default for SizePreferences {
         Self {
             contracted_width: 126.0,
             contracted_height: 32.0,
-            expanded_width: 360.0,
-            expanded_height: 160.0,
+            expanded_width: 400.0,
+            expanded_height: 184.0,
             media_width: 640.0,
-            media_height: 216.0,
+            media_height: 224.0,
         }
     }
 }
@@ -111,16 +111,6 @@ pub struct Geometry {
     pub radius: f64,
 }
 
-// Existing profiles store the old standard heights. Larger custom sizes
-// continue to specify the full panel height.
-fn reclaim_header(height: f64, standard: f64, removed: f64) -> f64 {
-    if height == standard {
-        height - removed
-    } else {
-        height
-    }
-}
-
 impl IslandState {
     pub const fn is_expanded(self) -> bool {
         matches!(
@@ -155,22 +145,22 @@ impl IslandState {
             },
             Self::Media => Geometry {
                 width: 640.0,
-                height: 216.0,
+                height: 224.0,
                 radius: EXPANDED_RADIUS,
             },
             Self::Plugin => Geometry {
                 width: 480.0,
-                height: 240.0,
+                height: 248.0,
                 radius: EXPANDED_RADIUS,
             },
             Self::ControlCenter => Geometry {
-                width: 620.,
-                height: 264.,
+                width: 600.,
+                height: 276.,
                 radius: CONTROL_CENTER_RADIUS,
             },
             Self::Expanded | Self::Notification | Self::Timer | Self::Battery => Geometry {
-                width: 360.0,
-                height: 160.0,
+                width: 400.0,
+                height: 184.0,
                 radius: EXPANDED_RADIUS,
             },
         }
@@ -214,30 +204,16 @@ impl IslandState {
                 sizes.contracted_width.max(220.),
                 sizes.contracted_height.max(48.),
             ),
-            Self::Media => (
-                sizes.media_width,
-                reclaim_header(
-                    sizes.media_height,
-                    SizePreferences::default().media_height,
-                    28.,
-                ),
-            ),
+            Self::Media => (sizes.media_width, sizes.media_height),
             Self::Plugin => (
                 sizes.expanded_width.max(480.),
-                sizes.expanded_height.max(240.),
+                sizes.expanded_height.max(248.),
             ),
             Self::ControlCenter => (
                 sizes.expanded_width.max(self.geometry().width),
                 sizes.expanded_height.max(self.geometry().height),
             ),
-            _ => (
-                sizes.expanded_width,
-                reclaim_header(
-                    sizes.expanded_height,
-                    SizePreferences::default().expanded_height,
-                    16.,
-                ),
-            ),
+            _ => (sizes.expanded_width, sizes.expanded_height),
         };
         let mut geometry = Geometry {
             width,
@@ -329,7 +305,7 @@ mod tests {
         let canvas = sizes.canvas_size();
         assert!(canvas.0 >= 1000. + (1000. - 260.) * 0.2 + 40.);
         assert!(canvas.1 >= 400. + (400. - 60.) * 0.2 + 24.);
-        assert_eq!(SizePreferences::default().canvas_size(), (800., 503.));
+        assert_eq!(SizePreferences::default().canvas_size(), (800., 508.));
         let launcher = IslandState::AppLauncher.geometry_for_sizes(
             FormFactor::Notch,
             8.,
@@ -370,10 +346,10 @@ mod tests {
             );
             assert!(state.is_expanded());
             let dimensions = match state {
-                IslandState::Media => (640., 216.),
-                IslandState::ControlCenter => (620., 264.),
-                IslandState::Plugin => (480., 240.),
-                _ => (360., 160.),
+                IslandState::Media => (640., 224.),
+                IslandState::ControlCenter => (600., 276.),
+                IslandState::Plugin => (480., 248.),
+                _ => (400., 184.),
             };
             assert_eq!((geometry.width, geometry.height), dimensions);
         }
@@ -390,7 +366,7 @@ mod tests {
     #[test]
     fn plugin_pages_have_readable_minimums_follow_larger_preferences_and_fit_monitors() {
         let standard = IslandState::Plugin.geometry_for(FormFactor::Notch, 8., 8., 1920.);
-        assert_eq!((standard.width, standard.height), (480., 240.));
+        assert_eq!((standard.width, standard.height), (480., 248.));
         let sizes = SizePreferences {
             expanded_width: 700.,
             expanded_height: 320.,
@@ -459,7 +435,7 @@ mod tests {
         ] {
             let geometry = IslandState::Media.geometry_for(FormFactor::Notch, 8., 8., available);
             assert!((geometry.width - expected).abs() < 1e-9);
-            assert_eq!(geometry.height, 188.);
+            assert_eq!(geometry.height, 224.);
             assert!(geometry.width + 16. + DISPLAY_MARGIN <= available.min(OVERLAY_WIDTH));
         }
     }
@@ -501,8 +477,8 @@ mod tests {
                 (8., 8.),
                 (24., state.geometry().height / 2.),
                 (99., state.geometry().height / 2.),
-                (f64::NAN, 8.),
-                (f64::INFINITY, 8.),
+                (f64::NAN, NOTCH_EXPANDED_RADIUS),
+                (f64::INFINITY, NOTCH_EXPANDED_RADIUS),
             ] {
                 let notch = state.geometry_for(FormFactor::Notch, 19., requested, 1920.);
                 assert_eq!(notch.radius, expected);

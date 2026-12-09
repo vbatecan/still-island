@@ -1,14 +1,15 @@
-import { Button, CheckBox, ComboBox, Slider, SpinBox, ScrollView, Palette, TabWidget, LineEdit } from "std-widgets.slint";
+import { CheckBox, ComboBox, Slider, SpinBox, ScrollView, Palette, LineEdit } from "std-widgets.slint";
+import { Theme } from "components/theme.slint";
+import { ObsidianButton, ObsidianNavItem, ObsidianCard } from "components/window-controls.slint";
 
 export struct NotificationApp { app-id: string, app-name: string, enabled: bool }
-component Heading inherits Text { min-height: 28px; font-size: 16px; font-weight: 600; color: #f0f0f5; vertical-stretch: 0; }
-component Label inherits Text { font-size: 13px; color: #dedee6; vertical-stretch: 0; vertical-alignment: center; }
-// A shared form grid keeps every control clear of its label and aligns columns.
-component FieldLabel inherits Label { width: 200px; min-height: 32px; wrap: word-wrap; }
-component FieldRow inherits HorizontalLayout { spacing: 16px; min-height: 32px; vertical-stretch: 0; }
-component PageLayout inherits VerticalLayout { padding: 16px; spacing: 12px; }
-component Note inherits Text { font-size: 11px; color: #a6a6b2; wrap: word-wrap; vertical-stretch: 0; }
-component Rule inherits Rectangle { height: 1px; background: #ffffff12; vertical-stretch: 0; }
+component Heading inherits Text { min-height: 24px; font-size: 14px; font-weight: 500; color: Theme.text-primary-dark; vertical-stretch: 0; vertical-alignment: center; }
+component Label inherits Text { font-size: 13px; color: Theme.text-primary-dark; vertical-stretch: 0; vertical-alignment: center; }
+component FieldLabel inherits Label { width: 216px; min-height: 32px; wrap: word-wrap; }
+component FieldRow inherits HorizontalLayout { spacing: 12px; min-height: 32px; vertical-stretch: 0; alignment: start; }
+component PageLayout inherits VerticalLayout { padding: 24px; spacing: 16px; alignment: start; }
+component Note inherits Text { font-size: 12px; color: Theme.text-secondary-dark; wrap: word-wrap; vertical-stretch: 0; }
+component Rule inherits Rectangle { height: 1px; background: Theme.hairline-dark; vertical-stretch: 0; }
 
 export component SettingsWindow inherits Window {
     in-out property <bool> folders-enabled;
@@ -29,15 +30,15 @@ export component SettingsWindow inherits Window {
     callback install-update();
     callback auto-update-changed(bool);
     title: "Still Island Settings";
-    preferred-width: 600px; preferred-height: 680px;
-    min-width: 560px; min-height: 640px;
-    background: #17171b;
+    preferred-width: 720px; preferred-height: 640px;
+    min-width: 640px; min-height: 560px;
+    background: Theme.bg-window;
     default-font-family: "Segoe UI Variable";
     default-font-size: 13px;
     in-out property <int> appearance-index: 0;
     in property <image> liquid-preview;
     in-out property <int> form-factor-index: 0;
-    in-out property <int> notch-corner-radius: 8;
+    in-out property <int> notch-corner-radius: 12;
     in-out property <int> notch-contracted-radius: 8;
     in-out property <int> island-scale-percent: 100;
     in-out property <int> text-scale-percent: 100;
@@ -47,11 +48,12 @@ export component SettingsWindow inherits Window {
     in-out property <bool> preview-animating: false;
     private property <float> preview-display-width: root.preview-width;
     private property <float> preview-display-height: root.preview-height;
-    animate preview-display-width, preview-display-height { duration: root.preview-animating && root.animations-enabled ? 320ms * 100 / max(50, root.animation-speed-percent) : 0ms; easing: ease-in-out; }
-    in property <float> preview-width: 376;
-    in property <float> preview-height: 160;
+    animate preview-display-width, preview-display-height { duration: root.preview-animating && root.animations-enabled ? 320ms * 100 / max(50, root.animation-speed-percent) : 0ms; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    in property <float> preview-width: 416;
+    in property <float> preview-height: 184;
     in property <string> preview-path;
     in-out property <bool> advanced-appearance: false;
+    private property <bool> show-glass-optics: false;
     private property <int> layout-preset: 0;
     callback preview-changed();
     callback apply-layout-preset(int);
@@ -70,10 +72,10 @@ export component SettingsWindow inherits Window {
     in-out property <int> animation-speed-percent: 100;
     in-out property <int> contracted-width: 126;
     in-out property <int> contracted-height: 32;
-    in-out property <int> expanded-width: 360;
-    in-out property <int> expanded-height: 160;
+    in-out property <int> expanded-width: 400;
+    in-out property <int> expanded-height: 184;
     in-out property <int> media-width: 640;
-    in-out property <int> media-height: 216;
+    in-out property <int> media-height: 224;
 
     in-out property <bool> follow-reduced-motion: true;
     in-out property <int> top-offset: 6;
@@ -123,33 +125,74 @@ export component SettingsWindow inherits Window {
     forward-focus: keyboard;
     keyboard := FocusScope {
         key-pressed(event) => { if event.text == Key.Escape { root.close-settings(); return accept; } return reject; }
-        VerticalLayout {
-            padding: 24px; spacing: 12px;
-            Text { text: root.title; font-size: 25px; font-weight: 600; color: white; vertical-stretch: 0; }
-            Note { text: "Changes save automatically."; }
-            tabs := TabWidget {
-                min-height: 180px;
-                current-index <=> root.active-tab;
-                Tab { title: "Appearance";
-                    VerticalLayout {
-                        x: 0px; y: 0px; width: parent.width; height: parent.height;
+        HorizontalLayout {
+            // Left navigation rail
+            Rectangle {
+                width: 192px;
+                background: Theme.bg-deep;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    alignment: stretch;
+                    Text {
+                        text: "Still Island";
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: Theme.text-primary-dark;
+                        height: 28px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Settings";
+                        font-size: 12px;
+                        color: Theme.text-muted-dark;
+                        height: 20px;
+                        vertical-alignment: top;
+                    }
+                    Rectangle { height: 12px; }
+                    ObsidianNavItem { label: "Appearance"; icon: "\u{e790}"; active: root.active-tab == 0; clicked => { root.active-tab = 0; } }
+                    ObsidianNavItem { label: "Interaction"; icon: "\u{e7c9}"; active: root.active-tab == 1; clicked => { root.active-tab = 1; } }
+                    ObsidianNavItem { label: "Activities"; icon: "\u{ea8f}"; active: root.active-tab == 2; clicked => { root.active-tab = 2; } }
+                    ObsidianNavItem { label: "Visibility"; icon: "\u{e7f4}"; active: root.active-tab == 3; clicked => { root.active-tab = 3; } }
+                    ObsidianNavItem { label: "General"; icon: "\u{e713}"; active: root.active-tab == 4; clicked => { root.active-tab = 4; } }
+                    Rectangle { vertical-stretch: 1; }
+                    Rule {}
+                    Rectangle { height: 8px; }
+                    ObsidianNavItem { label: "Add-ons…"; icon: "\u{ea86}"; clicked => { root.manage-plugins(); } }
+                    ObsidianNavItem { label: "Reset defaults"; icon: "\u{e777}"; clicked => { root.reset-defaults(); } }
+                }
+                Rectangle {
+                    x: parent.width - 1px; y: 0px; width: 1px; height: parent.height;
+                    background: Theme.hairline-dark;
+                }
+            }
+
+            // Right content column
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
+
+                    if root.active-tab == 0 : VerticalLayout {
+                        width: parent.width; height: parent.height;
                         VerticalLayout {
-                            padding: 16px; padding-top: 12px; padding-bottom: 0px; spacing: 8px;
-                            vertical-stretch: 0;
+                            padding: 24px; padding-bottom: 12px; spacing: 12px; vertical-stretch: 0;
                             HorizontalLayout {
                                 height: 32px; spacing: 12px;
                                 Label { text: "Live preview"; horizontal-stretch: 1; }
                                 ComboBox {
-                                    width: 164px; accessible-label: "Preview state";
+                                    width: 156px; accessible-label: "Preview state";
                                     model: ["Contracted", "Expanded", "Media"];
                                     current-index <=> root.preview-state;
                                     selected => { root.preview-changed(); }
                                 }
                             }
                             preview-card := Rectangle {
-                                height: 112px; border-radius: 8px; clip: true;
-                                // Keep these stops in sync with the glass sample in preferences.rs.
-                                background: @linear-gradient(90deg, #445463, #8b9ba7);
+                                height: 112px; border-radius: 10px; clip: true;
+                                border-width: 1px; border-color: Theme.hairline-dark;
+                                // Keep these stops in sync with the graphite sample in preferences.rs.
+                                background: @linear-gradient(90deg, #202126, #30323a);
                                 private property <float> fit: min(
                                     0.9 * root.island-scale-percent / 100,
                                     (self.width / 1px - 24) / max(1, root.preview-display-width),
@@ -162,7 +205,7 @@ export component SettingsWindow inherits Window {
                                 }
                                 preview-shape := Path {
                                     x: (parent.width - self.width) / 2;
-                                    y: root.form-factor-index == 0 ? 0px : 6px;
+                                    y: root.form-factor-index == 0 ? 0px : 8px;
                                     width: root.preview-display-width * preview-card.fit * 1px;
                                     height: root.preview-display-height * preview-card.fit * 1px;
                                     viewbox-x: 0; viewbox-y: 0;
@@ -175,8 +218,9 @@ export component SettingsWindow inherits Window {
                                     x: preview-shape.x + 8px; y: preview-shape.y;
                                     width: max(0px, preview-shape.width - 16px); height: preview-shape.height;
                                     text: root.preview-state == 0 ? "Still" : "Still Island";
-                                    color: root.appearance-index == 5 && root.tint < 0.35 ? #0b1219 : white;
-                                    font-size: min((root.preview-state == 0 ? 12px : 16px) * root.text-scale-percent / 100, preview-shape.height * 0.8);
+                                    color: root.appearance-index == 5 && root.tint < 0.35 ? Theme.text-primary-light : Theme.text-primary-dark;
+                                    font-size: min((root.preview-state == 0 ? 12px : 14px) * root.text-scale-percent / 100, preview-shape.height * 0.75);
+                                    font-weight: 500;
                                     overflow: elide; horizontal-alignment: center; vertical-alignment: center;
                                 }
                             }
@@ -184,207 +228,239 @@ export component SettingsWindow inherits Window {
                         ScrollView {
                             vertical-stretch: 1;
                             PageLayout {
+                                padding-top: 4px;
+                                ObsidianCard {
+                                    Heading { text: "Shape and scale"; }
+                                    FieldRow {
+                                        FieldLabel { text: "Shape"; }
+                                        ComboBox { horizontal-stretch: 1; accessible-label: "Overlay shape"; model: ["Notch · attached to display", "Island · floating capsule"]; current-index <=> root.form-factor-index; selected => { root.changed(); } }
+                                    }
+                                    FieldRow { FieldLabel { text: "Overall size (%)"; } SpinBox { accessible-label: "Overall size percentage"; minimum: 75; maximum: 150; step-size: 5; value <=> root.island-scale-percent; edited => { root.changed(); } } }
+                                    FieldRow { FieldLabel { text: "Text size (%)"; } SpinBox { accessible-label: "Text size percentage"; minimum: 80; maximum: 140; step-size: 5; value <=> root.text-scale-percent; edited => { root.changed(); } } }
+                                    FieldRow {
+                                        FieldLabel { text: "Layout preset"; }
+                                        ComboBox { accessible-label: "Layout preset"; model: ["Balanced", "Roomy", "Larger text"]; current-index <=> root.layout-preset; horizontal-stretch: 1; }
+                                        ObsidianButton { text: "Apply"; clicked => { root.apply-layout-preset(root.layout-preset); } }
+                                    }
+                                    CheckBox { text: "Custom dimensions and corners"; checked <=> root.advanced-appearance; }
+                                    if root.advanced-appearance : VerticalLayout {
+                                        spacing: 12px;
+                                        Rule {}
+                                        FieldRow { FieldLabel { text: "Contracted width (px)"; } SpinBox { accessible-label: "Contracted width"; minimum: 100; maximum: 320; value <=> root.contracted-width; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Contracted height (px)"; } SpinBox { accessible-label: "Contracted height"; minimum: 28; maximum: 64; value <=> root.contracted-height; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Expanded width (px)"; } SpinBox { accessible-label: "Expanded width"; minimum: 320; maximum: 900; value <=> root.expanded-width; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Expanded height (px)"; } SpinBox { accessible-label: "Expanded height"; minimum: 160; maximum: 360; value <=> root.expanded-height; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Media width (px)"; } SpinBox { accessible-label: "Media width"; minimum: 480; maximum: 1000; value <=> root.media-width; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Media height (px)"; } SpinBox { accessible-label: "Media height"; minimum: 216; maximum: 400; value <=> root.media-height; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Expanded notch radius (px)"; } SpinBox { accessible-label: "Expanded notch corner radius in logical pixels"; enabled: root.form-factor-index == 0; minimum: 0; maximum: 24; value <=> root.notch-corner-radius; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Contracted notch radius (px)"; } SpinBox { accessible-label: "Contracted notch corner radius in logical pixels"; enabled: root.form-factor-index == 0; minimum: 0; maximum: 24; value <=> root.notch-contracted-radius; edited => { root.changed(); } } }
+                                    }
+                                }
+                                ObsidianCard {
+                                    Heading { text: "Material"; }
+                                    ComboBox { accessible-label: "Island material"; model: ["Solid black", "Transparent", "Acrylic", "Glass · Eco", "Glass · Live", "Liquid Glass"]; current-index <=> root.appearance-index; selected => { root.changed(); } }
+                                    Note { text: root.appearance-index == 5 ? "Live refractive glass with adaptive controls" : root.appearance-index == 4 ? "Glass follows the desktop at up to 60 updates per second" : root.appearance-index == 3 ? "Eco glass follows the desktop at up to 30 updates per second" : root.appearance-index == 2 ? "Acrylic blurs the desktop as it changes" : "Pure black notch silhouette with high-contrast controls"; }
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        Label { text: "Tint strength"; }
+                                        Text { text: round(root.tint * 100) + "%"; color: Theme.text-secondary-dark; horizontal-stretch: 1; horizontal-alignment: right; vertical-alignment: center; }
+                                    }
+                                    Slider { accessible-label: "Tint strength"; minimum: 0.15; maximum: 0.95; value <=> root.tint; changed => { root.changed(); } }
+                                    if root.appearance-index == 5 : CheckBox { text: "Tune glass optics"; checked <=> root.show-glass-optics; }
+                                    if root.appearance-index == 5 && root.show-glass-optics : VerticalLayout {
+                                        spacing: 8px;
+                                        FieldRow { FieldLabel { text: "Refraction (%)"; } SpinBox { accessible-label: "Liquid Glass refraction percentage"; minimum: 0; maximum: 100; value <=> root.liquid-refraction; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Bevel depth (px)"; } SpinBox { accessible-label: "Liquid Glass bevel depth in logical pixels"; minimum: 1; maximum: 24; value <=> root.liquid-depth; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Color dispersion (%)"; } SpinBox { accessible-label: "Liquid Glass color dispersion percentage"; minimum: 0; maximum: 100; value <=> root.liquid-dispersion; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Frost (px)"; } SpinBox { accessible-label: "Liquid Glass frost radius in logical pixels"; minimum: 0; maximum: 24; value <=> root.liquid-frost; edited => { root.changed(); } } }
+                                        FieldRow { FieldLabel { text: "Rim light (%)"; } SpinBox { accessible-label: "Liquid Glass rim light percentage"; minimum: 0; maximum: 100; value <=> root.liquid-rim-light; edited => { root.changed(); } } }
+                                    }
+                                }
+                                ObsidianCard {
+                                    Heading { text: "Motion"; }
+                                    CheckBox { text: "Enable animations"; checked <=> root.animations-enabled; toggled => { root.changed(); } }
+                                    CheckBox { text: "Respect Windows reduced motion"; checked <=> root.follow-reduced-motion; toggled => { root.changed(); } }
+                                    FieldRow { FieldLabel { text: "Animation speed (%)"; } SpinBox { accessible-label: "Animation speed percentage"; enabled: root.animations-enabled; minimum: 50; maximum: 200; step-size: 10; value <=> root.animation-speed-percent; edited => { root.changed(); } } }
+                                    FieldRow {
+                                        FieldLabel { text: "Spring character"; }
+                                        ComboBox { horizontal-stretch: 1; accessible-label: "Spring character"; enabled: root.animations-enabled; model: ["Calm", "Balanced", "Bouncy"]; current-index <=> root.bounce-index; selected => { root.changed(); } }
+                                        ObsidianButton { text: "Preview"; enabled: root.animations-enabled; clicked => { root.preview-motion(); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.active-tab == 1 : ScrollView {
+                        width: parent.width; height: parent.height;
+                        PageLayout {
+                            ObsidianCard {
+                                Heading { text: "Pointer and hover"; }
+                                CheckBox { text: "Hide on hover"; checked <=> root.hide-on-hover; toggled => { root.changed(); } }
+                                HorizontalLayout { padding-left: 24px; CheckBox { text: "Only over maximized apps"; enabled: root.hide-on-hover; checked <=> root.hover-only-maximized; toggled => { root.changed(); } } }
+                                Note { text: "Move over the island to hide it. Hold the top edge above it to bring it back."; }
+                                CheckBox { text: "Expand on hover"; checked <=> root.hover-expand; toggled => { root.changed(); } }
+                                FieldRow { FieldLabel { text: "Hover delay (ms)"; } SpinBox { accessible-label: "Hover delay in milliseconds"; minimum: 200; maximum: 2000; step-size: 50; value <=> root.hover-delay; enabled: root.hover-expand; edited => { root.changed(); } } }
+                                CheckBox { text: "Collapse when pointer leaves"; checked <=> root.collapse-on-leave; toggled => { root.changed(); } }
+                                if root.collapse-on-leave : FieldRow {
+                                    FieldLabel { text: "Collapse delay (ms)"; }
+                                    SpinBox { accessible-label: "Collapse delay in milliseconds"; minimum: 0; maximum: 2000; step-size: 50; value <=> root.collapse-delay; edited => { root.changed(); } }
+                                }
+                                CheckBox { text: "Collapse on outside click"; checked <=> root.outside-click; toggled => { root.changed(); } }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Mouse wheel and clicks"; }
+                                CheckBox { text: "Scroll compact island or volume controls to adjust volume"; checked <=> root.scroll-volume; toggled => { root.changed(); } }
+                                FieldRow { FieldLabel { text: "Volume step per notch (%)"; } SpinBox { accessible-label: "Volume step percent"; minimum: 1; maximum: 10; value <=> root.volume-step; enabled: root.scroll-volume; edited => { root.changed(); } } }
+                                CheckBox { text: "Middle-click island to mute"; checked <=> root.middle-mute; toggled => { root.changed(); } }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Shortcuts and launcher"; }
+                                CheckBox { text: "Toggle island with Ctrl + Alt + Space"; checked <=> root.shortcut-enabled; toggled => { root.changed(); } }
+                                CheckBox { text: "Enable launcher shortcut"; checked <=> root.launcher-enabled; toggled => { root.changed(); } }
                                 FieldRow {
-                                    FieldLabel { text: "Shape"; }
-                                    ComboBox { accessible-label: "Overlay shape"; model: ["Notch · attached to display", "Island · floating capsule"]; current-index <=> root.form-factor-index; selected => { root.changed(); } }
+                                    FieldLabel { text: "Launcher shortcut"; }
+                                    ComboBox { horizontal-stretch: 1; model: ["Alt + Space", "Ctrl + Space", "Alt + Shift + Space"]; current-index <=> root.launcher-shortcut; enabled: root.launcher-enabled; selected(_) => { root.changed(); } }
                                 }
-                                FieldRow { FieldLabel { text: "Overall size (%)"; } SpinBox { accessible-label: "Overall size percentage"; minimum: 75; maximum: 150; step-size: 5; value <=> root.island-scale-percent; edited => { root.changed(); } }
-                                }
-                                Note { text: "Scales the entire panel, including text and controls."; }
-                                FieldRow { FieldLabel { text: "Text size (%)"; } SpinBox { accessible-label: "Text size percentage"; minimum: 80; maximum: 140; step-size: 5; value <=> root.text-scale-percent; edited => { root.changed(); } } }
-                                Note { text: "Presets set panel dimensions, text size, and overall zoom."; }
-                                HorizontalLayout { spacing: 12px;
-                                    ComboBox { accessible-label: "Layout preset"; model: ["Balanced", "Roomy", "Larger text"]; current-index <=> root.layout-preset; horizontal-stretch: 1; }
-                                    Button { text: "Apply preset"; clicked => { root.apply-layout-preset(root.layout-preset); } }
-                                }
-                                CheckBox { text: "Advanced shape dimensions and corners"; checked <=> root.advanced-appearance; }
-                                if root.advanced-appearance : VerticalLayout {
-                                    spacing: 12px;
-                                    Heading { text: "Contracted size"; }
-                                    FieldRow { FieldLabel { text: "Width (pixels)"; } SpinBox { accessible-label: "Contracted width"; minimum: 100; maximum: 320; value <=> root.contracted-width; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Height (pixels)"; } SpinBox { accessible-label: "Contracted height"; minimum: 28; maximum: 64; value <=> root.contracted-height; edited => { root.changed(); } } }
-                                    Heading { text: "Expanded size"; }
-                                    FieldRow { FieldLabel { text: "Width (pixels)"; } SpinBox { accessible-label: "Expanded width"; minimum: 320; maximum: 900; value <=> root.expanded-width; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Height (pixels)"; } SpinBox { accessible-label: "Expanded height"; minimum: 160; maximum: 360; value <=> root.expanded-height; edited => { root.changed(); } } }
-                                    Heading { text: "Media size"; }
-                                    FieldRow { FieldLabel { text: "Width (pixels)"; } SpinBox { accessible-label: "Media width"; minimum: 480; maximum: 1000; value <=> root.media-width; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Height (pixels)"; } SpinBox { accessible-label: "Media height"; minimum: 216; maximum: 400; value <=> root.media-height; edited => { root.changed(); } } }
-                                    Note { text: "Width and height reshape the island. Use Overall size (%) to scale the whole panel."; }
-                                    FieldRow { FieldLabel { text: "Expanded notch corners (pixels)"; } SpinBox { accessible-label: "Expanded notch corner radius in logical pixels"; enabled: root.form-factor-index == 0; minimum: 0; maximum: 24; value <=> root.notch-corner-radius; edited => { root.changed(); } }
-                                    }
-                                    FieldRow { FieldLabel { text: "Contracted notch corners (pixels)"; } SpinBox { accessible-label: "Contracted notch corner radius in logical pixels"; enabled: root.form-factor-index == 0; minimum: 0; maximum: 24; value <=> root.notch-contracted-radius; edited => { root.changed(); } }
-                                    }
-                                    Note { text: "Contracted corners apply to the idle and compact notch, capped at half its height. Both notch radii default to 8 pixels."; }
-                                }
-                                Heading { text: "Material"; }
-                                ComboBox { accessible-label: "Island material"; model: ["Solid black", "Transparent", "Acrylic", "Glass · Eco", "Glass · Live", "Liquid Glass"]; current-index <=> root.appearance-index; selected => { root.changed(); } }
-                                Note { text: root.appearance-index == 5 ? "Live refractive glass with adaptive controls." : root.appearance-index == 4 ? "Glass follows the desktop at up to 60 updates per second." : root.appearance-index == 3 ? "Eco glass follows the desktop at up to 30 updates per second." : root.appearance-index == 2 ? "Acrylic blurs the desktop as it changes." : "Use transparency and tint to balance lightness with readable controls."; }
+                                CheckBox { text: "Search Windows settings and tools"; checked <=> root.launcher-windows; toggled => { root.changed(); } }
+                                CheckBox { text: "Calculator and unit conversions"; checked <=> root.launcher-calculator; toggled => { root.changed(); } }
+                                CheckBox { text: "Currency conversion"; checked <=> root.launcher-currency; toggled => { root.changed(); } }
                                 HorizontalLayout {
-                                    spacing: 12px;
-                                    Label { text: "Transparency / black tint"; }
-                                    Text { text: round(root.tint * 100) + "%"; color: #bcbcc7; horizontal-stretch: 1; horizontal-alignment: right; vertical-alignment: center; }
+                                    alignment: start;
+                                    ObsidianButton { text: "Clear recent launches"; clicked => { root.clear-launcher-history(); } }
                                 }
-                                Slider { accessible-label: "Tint strength"; minimum: 0.15; maximum: 0.95; value <=> root.tint; changed => { root.changed(); } }
-                                if root.appearance-index == 5 : VerticalLayout {
-                                    spacing: 6px;
-                                    FieldRow { FieldLabel { text: "Refraction (%)"; } SpinBox { accessible-label: "Liquid Glass refraction percentage"; minimum: 0; maximum: 100; value <=> root.liquid-refraction; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Bevel depth (pixels)"; } SpinBox { accessible-label: "Liquid Glass bevel depth in logical pixels"; minimum: 1; maximum: 24; value <=> root.liquid-depth; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Color dispersion (%)"; } SpinBox { accessible-label: "Liquid Glass color dispersion percentage"; minimum: 0; maximum: 100; value <=> root.liquid-dispersion; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Frost (pixels)"; } SpinBox { accessible-label: "Liquid Glass frost radius in logical pixels"; minimum: 0; maximum: 24; value <=> root.liquid-frost; edited => { root.changed(); } } }
-                                    FieldRow { FieldLabel { text: "Rim light (%)"; } SpinBox { accessible-label: "Liquid Glass rim light percentage"; minimum: 0; maximum: 100; value <=> root.liquid-rim-light; edited => { root.changed(); } } }
+                            }
+                        }
+                    }
+
+                    if root.active-tab == 2 : ScrollView {
+                        width: parent.width; height: parent.height;
+                        PageLayout {
+                            ObsidianCard {
+                                Heading { text: "Notification previews"; }
+                                Note { text: root.notification-access; }
+                                HorizontalLayout {
+                                    spacing: 8px; alignment: start;
+                                    ObsidianButton { text: "Enable access…"; enabled: root.notification-access-requestable; clicked => { root.enable-notifications(); } }
+                                    ObsidianButton { text: "Retry"; enabled: root.notification-access-requestable; clicked => { root.retry-notifications(); } }
                                 }
-                                Rule {}
-                                Heading { text: "Motion"; }
-                                CheckBox { text: "Enable animations"; checked <=> root.animations-enabled; toggled => { root.changed(); } }
-                                CheckBox { text: "Respect Windows reduced motion"; checked <=> root.follow-reduced-motion; toggled => { root.changed(); } }
-                                FieldRow { FieldLabel { text: "Animation speed (%)"; } SpinBox { accessible-label: "Animation speed percentage"; enabled: root.animations-enabled; minimum: 50; maximum: 200; step-size: 10; value <=> root.animation-speed-percent; edited => { root.changed(); } }
+                                CheckBox { text: "Show notification previews"; checked <=> root.notifications-enabled; toggled => { root.changed(); } }
+                                CheckBox { text: "Pause previews"; checked <=> root.notifications-paused; toggled => { root.changed(); } }
+                                FieldRow {
+                                    FieldLabel { text: "Preview privacy"; }
+                                    ComboBox { horizontal-stretch: 1; accessible-label: "Notification privacy"; model: ["Title only", "App identity only", "Body in expanded preview"]; current-index <=> root.privacy-index; selected => { root.changed(); } }
                                 }
-                                Note { text: "100% is normal. Lower values slow motion; higher values speed it up. Hover delays and countdown timing stay independent."; }
-                                Label { text: "Spring character"; }
-                                ComboBox { accessible-label: "Spring character"; enabled: root.animations-enabled; model: ["Calm", "Balanced", "Bouncy"]; current-index <=> root.bounce-index; selected => { root.changed(); } }
-                                Button { text: "Preview motion"; enabled: root.animations-enabled; clicked => { root.preview-motion(); } }
-                                Note { text: "Retargeting preserves momentum, including when you reverse a transition."; }
+                                FieldRow { FieldLabel { text: "Preview duration (s)"; } SpinBox { accessible-label: "Notification duration in seconds"; minimum: 3; maximum: 10; value <=> root.notification-duration; edited => { root.changed(); } } }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Allowed apps"; }
+                                if root.observed-apps.length == 0 : Note { text: "No notification apps discovered yet"; }
+                                for app in root.observed-apps : CheckBox {
+                                    text: app.app-name; checked: app.enabled;
+                                    toggled => { root.app-filter-changed(app.app-id, self.checked); }
+                                }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Live activities"; }
+                                CheckBox { text: "Show system volume changes"; checked <=> root.auto-volume; toggled => { root.changed(); } }
+                                CheckBox { text: "Show battery previews"; checked <=> root.battery-previews; toggled => { root.changed(); } }
+                                CheckBox { text: "Show compact Now Playing"; checked <=> root.compact-now-playing; toggled => { root.changed(); } }
+                                CheckBox { text: "Look up lyrics online"; checked <=> root.online-lyrics; toggled => { root.changed(); } }
+                                Note { text: "Sends track title, artist, album, and duration when the media panel opens."; }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Watched folders"; }
+                                CheckBox { text: "Monitor folder activity"; checked <=> root.folders-enabled; toggled => { root.folders-toggle(self.checked); } }
+                                CheckBox { text: "Watch Windows Downloads"; checked <=> root.watch-downloads; toggled => { root.downloads-toggle(self.checked); } }
+                                HorizontalLayout {
+                                    spacing: 8px; alignment: start;
+                                    ObsidianButton { text: "Add folder…"; clicked => { root.folder-add(); } }
+                                    ObsidianButton { text: "Retry"; clicked => { root.folders-toggle(root.folders-enabled); } }
+                                }
+                                for folder[index] in root.watched-folders : HorizontalLayout {
+                                    spacing: 8px;
+                                    Label { text: folder; overflow: elide; horizontal-stretch: 1; }
+                                    ObsidianButton { compact: true; text: "Remove"; clicked => { root.folder-remove(index); } }
+                                }
+                                if root.folder-status != "" : Note { text: root.folder-status; }
+                            }
+                        }
+                    }
+
+                    if root.active-tab == 3 : ScrollView {
+                        width: parent.width; height: parent.height;
+                        PageLayout {
+                            ObsidianCard {
+                                Heading { text: "Display placement"; }
+                                FieldRow {
+                                    FieldLabel { text: "Display"; }
+                                    ComboBox { horizontal-stretch: 1; accessible-label: "Overlay display"; model: root.monitor-names; current-index <=> root.monitor-index; selected => { root.changed(); } }
+                                }
+                                FieldRow { FieldLabel { text: "Top offset (px)"; } SpinBox { accessible-label: "Top offset in logical pixels"; enabled: root.form-factor-index == 1; minimum: 0; maximum: 80; value <=> root.top-offset; edited => { root.changed(); } } }
+                                if root.form-factor-index == 0 : Note { text: "Notch attaches flush to the top edge"; }
+                                CheckBox { text: "Always on top"; checked <=> root.island-always-on-top; toggled => { root.changed(); } }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Fullscreen behavior"; }
+                                CheckBox { text: "Hide over fullscreen apps"; enabled: !(root.hide-on-hover && root.hover-only-maximized); checked: root.fullscreen-hide || (root.hide-on-hover && root.hover-only-maximized); toggled => { root.fullscreen-hide = self.checked; root.changed(); } }
+                                Note { text: "Enter executable names separated by commas, such as game.exe, player.exe."; }
+                                Label { text: "Always hide over these apps"; }
+                                LineEdit { accessible-label: "Always hide over executables"; text <=> root.fullscreen-always-hide-text; placeholder-text: "game.exe, player.exe"; accepted => { root.changed(); } }
+                                Label { text: "Always show over these apps"; }
+                                LineEdit { accessible-label: "Always show over executables"; text <=> root.fullscreen-always-show-text; placeholder-text: "editor.exe"; accepted => { root.changed(); } }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    ObsidianButton { text: "Apply rules"; clicked => { root.changed(); } }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.active-tab == 4 : ScrollView {
+                        width: parent.width; height: parent.height;
+                        PageLayout {
+                            ObsidianCard {
+                                Heading { text: "Windows startup"; }
+                                CheckBox { text: "Start Still Island when I sign in"; enabled: root.startup-available; checked <=> root.launch-at-startup; toggled => { root.changed(); } }
+                                Note { text: root.startup-status; }
+                            }
+                            ObsidianCard {
+                                Heading { text: "Updates"; }
+                                Note { text: root.update-status; }
+                                if !root.update-store: CheckBox { text: "Download updates automatically"; enabled: !root.update-packaged; checked <=> root.auto-update; toggled => { root.auto-update-changed(self.checked); } }
+                                HorizontalLayout {
+                                    spacing: 8px; alignment: start;
+                                    ObsidianButton { text: root.update-store ? "Open Microsoft Store" : root.update-packaged ? "View latest release" : "Check for updates"; enabled: !root.update-busy; clicked => { root.check-update(); } }
+                                    if root.update-ready: ObsidianButton { primary: true; text: "Update and restart"; clicked => { root.install-update(); } }
+                                }
                             }
                         }
                     }
                 }
-                Tab { title: "Interaction"; ScrollView { PageLayout {
-                        Heading { text: "Interaction"; }
-                        CheckBox { text: "Hide on hover"; checked <=> root.hide-on-hover; toggled => { root.changed(); } }
-                        HorizontalLayout { padding-left: 22px; CheckBox { text: "Only over maximized apps"; enabled: root.hide-on-hover; checked <=> root.hover-only-maximized; toggled => { root.changed(); } } }
-                        Note { text: "Move over the island to hide it. Hold the top edge above it to bring it back."; }
-                        CheckBox { text: "Expand on hover"; checked <=> root.hover-expand; toggled => { root.changed(); } }
-                        FieldRow { FieldLabel { text: "Hover delay (milliseconds)"; } SpinBox { accessible-label: "Hover delay in milliseconds"; minimum: 200; maximum: 2000; step-size: 50; value <=> root.hover-delay; enabled: root.hover-expand; edited => { root.changed(); } }
-                        }
-                        Note { text: "Pause the pointer to expand. Moving across the island resets the hover delay."; }
-                        CheckBox { text: "Collapse when the pointer leaves"; checked <=> root.collapse-on-leave; toggled => { root.changed(); } }
-                        if root.collapse-on-leave : FieldRow {
-                            FieldLabel { text: "Collapse delay (milliseconds)"; }
-                            SpinBox { accessible-label: "Collapse delay in milliseconds"; minimum: 0; maximum: 2000; step-size: 50; value <=> root.collapse-delay; edited => { root.changed(); } }
-                        }
-                        CheckBox { text: "Scroll compact notch or volume controls to adjust volume"; checked <=> root.scroll-volume; toggled => { root.changed(); } }
-                        Note { text: "Scroll elsewhere in the expanded notch to switch pages. Device lists, lyrics, and long integration views scroll normally."; }
-                        FieldRow { FieldLabel { text: "Volume change per wheel notch (%)"; } SpinBox { accessible-label: "Volume step percent"; minimum: 1; maximum: 10; value <=> root.volume-step; enabled: root.scroll-volume; edited => { root.changed(); } }
-                        }
-                        CheckBox { text: "Middle-click island to mute / unmute"; checked <=> root.middle-mute; toggled => { root.changed(); } }
-                        CheckBox { text: "Collapse on outside click"; checked <=> root.outside-click; toggled => { root.changed(); } }
-                        CheckBox { text: "Enable Ctrl + Alt + Space shortcut"; checked <=> root.shortcut-enabled; toggled => { root.changed(); } }
-                        CheckBox { text: "Enable application launcher shortcut"; checked <=> root.launcher-enabled; toggled => { root.changed(); } }
-                        ComboBox { model: ["Alt + Space", "Ctrl + Space", "Alt + Shift + Space"]; current-index <=> root.launcher-shortcut; enabled: root.launcher-enabled; selected(_) => { root.changed(); } }
-                        CheckBox { text: "Search Windows settings and tools"; checked <=> root.launcher-windows; toggled => { root.changed(); } }
-                        CheckBox { text: "Calculator and unit conversions"; checked <=> root.launcher-calculator; toggled => { root.changed(); } }
-                        CheckBox { text: "Currency conversion (Frankfurter)"; checked <=> root.launcher-currency; toggled => { root.changed(); } }
-                        Button { text: "Clear recent launches"; clicked => { root.clear-launcher-history(); } }
-                        Note { text: "Launcher mode receives keyboard focus for search. Enter launches, arrows select, Escape closes. Ordinary island panels stay nonactivating. Shortcut conflicts are reported here."; }
-                        Rule {}
 
-                    } }
+                // Footer bar
+                Rule {}
+                Rectangle {
+                    height: 56px;
+                    background: Theme.bg-window;
+                    HorizontalLayout {
+                        padding-left: 24px; padding-right: 24px; spacing: 12px;
+                        alignment: stretch;
+                        Text {
+                            text: root.status-text != "" ? root.status-text : "Changes save automatically";
+                            font-size: 12px;
+                            color: Theme.text-muted-dark;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            ObsidianButton { text: "Done"; primary: true; clicked => { root.close-settings(); } }
+                        }
+                    }
                 }
-                Tab { title: "Activities"; ScrollView { PageLayout {
-
-                        Heading { text: "Notification previews"; }
-                        Note { text: root.notification-access; }
-                        HorizontalLayout {
-                            spacing: 12px;
-                            Button { text: "Enable access…"; enabled: root.notification-access-requestable; clicked => { root.enable-notifications(); } }
-                            Button { text: "Retry access"; enabled: root.notification-access-requestable; clicked => { root.retry-notifications(); } }
-                        }
-                        CheckBox { text: "Show notification previews"; checked <=> root.notifications-enabled; toggled => { root.changed(); } }
-                        CheckBox { text: "Pause previews"; checked <=> root.notifications-paused; toggled => { root.changed(); } }
-                        Label { text: "Preview privacy"; }
-                        ComboBox { accessible-label: "Notification privacy"; model: ["Title only", "App identity only", "Body in expanded preview"]; current-index <=> root.privacy-index; selected => { root.changed(); } }
-                        Note { text: "Compact previews never show message bodies. Hide preview removes the island preview, not the Windows notification."; }
-                        FieldRow { FieldLabel { text: "Compact preview duration (seconds)"; } SpinBox { accessible-label: "Notification duration in seconds"; minimum: 3; maximum: 10; value <=> root.notification-duration; edited => { root.changed(); } }
-                        }
-                        Rule {}
-                        Heading { text: "Apps"; }
-                        Note { text: "Choose which apps may appear. Apps are listed after Windows supplies a notification from them."; }
-                        if root.observed-apps.length == 0 : Note { text: "No notification apps discovered yet."; }
-                        for app in root.observed-apps : CheckBox {
-                            text: app.app-name; checked: app.enabled;
-                            toggled => { root.app-filter-changed(app.app-id, self.checked); }
-                        }
-                                            Heading { text: "Automatic activity"; }
-                        CheckBox { text: "Show system volume changes"; checked <=> root.auto-volume; toggled => { root.changed(); } }
-                        Note { text: "Volume feedback stays small while you are using an open panel."; }
-                        CheckBox { text: "Show battery previews"; checked <=> root.battery-previews; toggled => { root.changed(); } }
-                        Note { text: "Quiet previews for charging changes and low battery. No previews appear on PCs without a system battery."; }
-                        CheckBox { text: "Show compact Now Playing"; checked <=> root.compact-now-playing; toggled => { root.changed(); } }
-                        CheckBox { text: "Look up lyrics online"; checked <=> root.online-lyrics; toggled => { root.changed(); } }
-                        Note { text: "When the media panel opens, send track title, artist, album and duration to LRCLIB to find lyrics. No audio is recorded or sent."; }
-                        Rule {}
-
-                        CheckBox { text: "Monitor folder activity"; checked <=> root.folders-enabled; toggled => { root.folders-toggle(self.checked); } }
-                        CheckBox { text: "Watch Windows Downloads"; checked <=> root.watch-downloads; toggled => { root.downloads-toggle(self.checked); } }
-                        Note { text: "Shows file changes, without download percentages or completion claims."; }
-                        Button { text: "Add folder…"; clicked => { root.folder-add(); } }
-                        ScrollView { VerticalLayout { for folder[index] in root.watched-folders : HorizontalLayout {
-                            Label { text: folder; overflow: elide; horizontal-stretch: 1; }
-                            Button { text: "Remove"; clicked => { root.folder-remove(index); } }
-                        } } }
-                        Note { text: root.folder-status; }
-                        Button { text: "Retry"; clicked => { root.folders-toggle(root.folders-enabled); } }
-
- Button { text: "Plugins…"; clicked => { root.manage-plugins(); } }
-
-                    } }
-                }
-                Tab { title: "Visibility"; ScrollView { PageLayout {
-
-                        Heading { text: "Placement"; }
-                        Label { text: "Display"; }
-                        ComboBox { accessible-label: "Overlay display"; model: root.monitor-names; current-index <=> root.monitor-index; selected => { root.changed(); } }
-                        Note { text: "Primary display follows the primary monitor when your display configuration changes."; }
-                        FieldRow { FieldLabel { text: "Top offset (logical pixels)"; } SpinBox { accessible-label: "Top offset in logical pixels"; enabled: root.form-factor-index == 1; minimum: 0; maximum: 80; value <=> root.top-offset; edited => { root.changed(); } }
-                        }
-                        if root.form-factor-index == 0 : Note { text: "Notch attaches flush to the top edge. Your Island offset is retained."; }
-                        CheckBox { text: "Always on top"; checked <=> root.island-always-on-top; toggled => { root.changed(); } }
-                        Rule {}
-                        Heading { text: "A little breathing room"; }
-                        Note { text: "The island stays centered on the chosen display. Empty space around its current shape remains available to the desktop."; }
-                                            CheckBox { text: "Hide over fullscreen apps"; enabled: !(root.hide-on-hover && root.hover-only-maximized); checked: root.fullscreen-hide || (root.hide-on-hover && root.hover-only-maximized); toggled => { root.fullscreen-hide = self.checked; root.changed(); } }
-                        Heading { text: "Per-app fullscreen rules"; }
-                        Note { text: "Automatic is the default. Enter executable names separated by commas, for example game.exe, player.exe. Always hide also applies while windowed; it wins if a name appears in both lists."; }
-                        Label { text: "Always hide over these apps"; }
-                        LineEdit { accessible-label: "Always hide over executables"; text <=> root.fullscreen-always-hide-text; placeholder-text: "game.exe, player.exe"; accepted => { root.changed(); } }
-                        Label { text: "Always show over these apps"; }
-                        LineEdit { accessible-label: "Always show over executables"; text <=> root.fullscreen-always-show-text; placeholder-text: "editor.exe"; accepted => { root.changed(); } }
-                        Button { text: "Apply app rules"; clicked => { root.changed(); } }
-                        Note { text: "Clear a name to return that app to automatic detection. The .exe extension may be omitted; paths and wildcard patterns are not used. Lock-screen hiding is always respected."; }
-
-
-                    } }
-                }
-                Tab { title: "General"; ScrollView { PageLayout {
-
-                        Heading { text: "Windows startup"; }
-                        CheckBox { text: "Start Still Island when I sign in"; enabled: root.startup-available; checked <=> root.launch-at-startup; toggled => { root.changed(); } }
-                        Note { text: root.startup-status; }
-                        Rule {}
-
-                        Heading { text: "Updates"; }
-                        Note { text: root.update-status; }
-                        if !root.update-store: CheckBox { text: "Download updates automatically"; enabled: !root.update-packaged; checked <=> root.auto-update; toggled => { root.auto-update-changed(self.checked); } }
-                        HorizontalLayout {
-                            Button { text: root.update-store ? "Open Microsoft Store" : root.update-packaged ? "View latest release" : "Check for updates"; enabled: !root.update-busy; clicked => { root.check-update(); } }
-                            if root.update-ready: Button { text: "Update and restart"; clicked => { root.install-update(); } }
-                        }
-                        Rectangle { vertical-stretch: 1; background: transparent; }
-
-                    } }
-                }
-
-            }
-            Rule {}
-            if root.status-text != "" : Note { text: root.status-text; }
-            HorizontalLayout {
-                            spacing: 12px;
-                Button { text: "Reset defaults"; clicked => { root.reset-defaults(); } }
-                Rectangle { horizontal-stretch: 1; }
-                Button { text: "Done"; primary: true; clicked => { root.close-settings(); } }
             }
         }
     }
 }
-
-

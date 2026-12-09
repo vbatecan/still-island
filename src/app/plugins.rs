@@ -256,12 +256,18 @@ fn refresh(
                 .into(),
             );
         }
-        window.set_actions(model(
-            all_actions
-                .into_iter()
-                .filter(|a| a.plugin_id.as_str() == selected)
-                .collect(),
-        ));
+        let manager_actions = plugin
+            .manifest
+            .actions
+            .iter()
+            .map(|a| PluginActionEntry {
+                plugin_id: plugin.manifest.id.as_str().into(),
+                id: a.id.as_str().into(),
+                label: a.label.as_str().into(),
+                pinned: pinned.contains(&(plugin.manifest.id.clone(), a.id.clone())),
+            })
+            .collect::<Vec<_>>();
+        window.set_actions(model(manager_actions));
         if state.borrow().config_rendered != selected {
             let values = state.borrow().config.clone();
             window.set_fields(model(

@@ -1,0 +1,72 @@
+// Obsidian Instrument shared design tokens.
+// Pure tokens only; no local component imports to prevent circular dependencies.
+export global Theme {
+    // Graphite neutral ramp (dark)
+    out property <color> bg-deep: #0d0d0f;
+    out property <color> bg-window: #111113;
+    out property <color> bg-card: #18181b;
+    out property <color> bg-raised: #222226;
+    out property <color> bg-hover: #2b2b30;
+
+    // Island dark overlay surfaces
+    out property <color> surface-dark: #ffffff0e;
+    out property <color> surface-hover-dark: #ffffff18;
+    out property <color> surface-pressed-dark: #ffffff24;
+    out property <color> surface-active-dark: #ffffff18;
+    out property <color> hairline-dark: #ffffff14;
+    out property <color> hairline-strong-dark: #ffffff28;
+    out property <color> focus-ring-dark: #ffffff52;
+
+    // Island light-material overlay surfaces
+    out property <color> surface-light: #1414170e;
+    out property <color> surface-hover-light: #14141718;
+    out property <color> surface-pressed-light: #14141724;
+    out property <color> surface-active-light: #14141716;
+    out property <color> hairline-light: #14141718;
+    out property <color> hairline-strong-light: #14141730;
+    out property <color> focus-ring-light: #14141760;
+
+    // 3 text roles (dark)
+    out property <color> text-primary-dark: #ededf0;
+    out property <color> text-secondary-dark: #a1a1a8;
+    out property <color> text-muted-dark: #7c7c84;
+
+    // 3 text roles (light material)
+    out property <color> text-primary-light: #141417;
+    out property <color> text-secondary-light: #4c4c54;
+    out property <color> text-muted-light: #6c6c74;
+
+    // Primary button fills (off-white on dark, deep graphite on light)
+    out property <color> primary-fill-dark: #ededf0;
+    out property <color> primary-hover-dark: #ffffff;
+    out property <color> primary-ink-dark: #111113;
+    out property <color> primary-fill-light: #141417;
+    out property <color> primary-hover-light: #2b2b30;
+    out property <color> primary-ink-light: #ededf0;
+
+    // Single restrained cobalt active toggle accent
+    out property <color> accent-dark: #5b9cf6;
+    out property <color> accent-light: #2563eb;
+
+    // Semantic colors
+    out property <color> positive-dark: #4cc38a;
+    out property <color> positive-light: #16a34a;
+    out property <color> warning-dark: #e5b95c;
+    out property <color> warning-light: #a16207;
+    out property <color> negative-dark: #e5484d;
+    out property <color> negative-light: #dc2626;
+    out property <color> negative-fill-dark: #e5484d22;
+    out property <color> negative-fill-light: #dc26261a;
+    out property <color> negative-hairline-dark: #e5484d44;
+    out property <color> negative-hairline-light: #dc262638;
+
+    // Progress tracks
+    out property <color> track-dark: #ffffff1f;
+    out property <color> track-light: #1414171f;
+
+    // Concentric radii (base design units)
+    out property <float> radius-island: 16;
+    out property <float> radius-card: 10;
+    out property <float> radius-control: 8;
+    out property <float> radius-chip: 6;
+}

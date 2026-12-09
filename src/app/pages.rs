@@ -38,8 +38,8 @@ impl PageWheel {
 
 pub(super) fn available(app: &Rc<RefCell<App>>) -> Vec<(Page, String)> {
     let mut pages = vec![
-        (Page::ControlCenter, "Control Center".into()),
         (Page::Home, "Home".into()),
+        (Page::ControlCenter, "Controls".into()),
         (Page::Media, "Media".into()),
         (Page::Timer, "Timer".into()),
     ];
@@ -81,9 +81,10 @@ fn current(app: &Rc<RefCell<App>>) -> Page {
         Some(Content::Timer) => Page::Timer,
         Some(Content::PluginPanel) => match &a.settings.selected_page {
             Some(page @ Page::Plugin { .. }) => page.clone(),
-            _ => Page::ControlCenter,
+            _ => Page::Home,
         },
-        _ => Page::ControlCenter,
+        Some(Content::ControlCenter) => Page::ControlCenter,
+        _ => Page::Home,
     }
 }
 

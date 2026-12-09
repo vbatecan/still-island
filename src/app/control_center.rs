@@ -296,7 +296,7 @@ fn brightness_request(app: &Rc<RefCell<App>>) {
             }
             if let Err(error) = result {
                 if value.is_some() {
-                    show_error(&app, "Brightness couldn’t be changed.");
+                    show_error(&app, "Brightness couldn’t be changed");
                 }
                 record(&format!("Brightness service: {error}"));
             }
@@ -392,7 +392,7 @@ fn pump_volume(app: &Rc<RefCell<App>>) {
             && let Err(error) = result
         {
             record(&error);
-            show_error(&app, "Volume couldn’t be changed.");
+            show_error(&app, "Volume couldn’t be changed");
         }
         pump_volume(&app);
     });
@@ -423,7 +423,7 @@ fn mute(app: &Rc<RefCell<App>>, session: Arc<AtomicBool>) {
             && let Err(error) = result
         {
             record(&error);
-            show_error(&app, "Mute couldn’t be changed.");
+            show_error(&app, "Mute couldn’t be changed");
         }
     });
 }
@@ -565,8 +565,8 @@ fn publish_device_off(ui: &IslandWindow, kind: Kind) -> bool {
     ui.set_control_devices_busy(false);
     ui.set_control_device_detail(
         match kind {
-            Kind::Wifi => "Wi-Fi is off.",
-            Kind::Bluetooth => "Bluetooth is off.",
+            Kind::Wifi => "Wi-Fi is off",
+            Kind::Bluetooth => "Bluetooth is off",
         }
         .into(),
     );
@@ -682,8 +682,8 @@ fn request_devices(app: &Rc<RefCell<App>>, id: Option<String>) {
                     ui.set_control_device_detail(
                         if devices.is_empty() {
                             match kind {
-                                Kind::Wifi => "No networks found.",
-                                Kind::Bluetooth => "No devices found.",
+                                Kind::Wifi => "No networks found",
+                                Kind::Bluetooth => "No devices found",
                             }
                         } else {
                             ""
@@ -756,9 +756,9 @@ fn toggle_radio(app: &Rc<RefCell<App>>, index: usize, session: Arc<AtomicBool>) 
             show_error(
                 &app,
                 if index == 0 {
-                    "Windows couldn’t change Wi-Fi."
+                    "Windows couldn’t change Wi-Fi"
                 } else {
-                    "Windows couldn’t change Bluetooth."
+                    "Windows couldn’t change Bluetooth"
                 },
             );
         }
@@ -903,7 +903,7 @@ fn toggle_previews(app: &Rc<RefCell<App>>, session: Arc<AtomicBool>) {
             Err(error) => {
                 record(&error);
                 if current(&session) {
-                    show_error(&app, "Couldn’t request notification access.");
+                    show_error(&app, "Couldn’t request notification access");
                 }
             }
         }
@@ -996,9 +996,9 @@ fn request_hotspot(app: &Rc<RefCell<App>>, enabled: Option<bool>) {
                 show_error(
                     &app,
                     if enabled {
-                        "Hotspot couldn’t start."
+                        "Hotspot couldn’t start"
                     } else {
-                        "Hotspot couldn’t stop."
+                        "Hotspot couldn’t stop"
                     },
                 );
                 request_hotspot(&app, None);
@@ -1022,6 +1022,10 @@ fn toggle_hotspot(app: &Rc<RefCell<App>>) {
         !control.on
     };
     request_hotspot(app, Some(enabled));
+}
+
+pub(super) fn refresh_current_devices(app: &Rc<RefCell<App>>) {
+    activate(app, ControlAction::RefreshDevices);
 }
 
 pub(super) fn back(app: &Rc<RefCell<App>>) -> bool {
@@ -1105,7 +1109,7 @@ fn request_power(app: &Rc<RefCell<App>>, action: PowerAction, session: Arc<Atomi
                 if let Ok(Err(error)) = result {
                     record(&error.to_string());
                 }
-                show_error(&app, "Windows couldn’t complete this power action.");
+                show_error(&app, "Windows couldn’t complete this power action");
             }
         }
     });

@@ -234,7 +234,9 @@ pub fn attach(hwnd: isize) -> Result<(), String> {
         .collect();
         NATIVE.with(|n| n.borrow_mut().hooks = hooks);
         NATIVE.with(|n| n.borrow_mut().power = super::power::PowerNotifications::attach(hwnd).ok());
-        add_tray()?;
+        if !crate::app::verification_isolated_material() {
+            add_tray()?;
+        }
         WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION).map_err(|e| e.to_string())?;
         position();
     }
@@ -1405,7 +1407,7 @@ unsafe extern "system" fn subclass(
             _ => {}
         }
         let restored = NATIVE.with(|n| msg == n.borrow().taskbar_created);
-        if restored {
+        if restored && !crate::app::verification_isolated_material() {
             let _ = add_tray();
             return LRESULT(0);
         }
@@ -1570,7 +1572,9 @@ impl Drop for InstanceGuard {
                 if !keyboard.is_invalid() {
                     let _ = UnhookWindowsHookEx(keyboard);
                 }
-                let _ = Shell_NotifyIconW(NIM_DELETE, &tray_data());
+                if !crate::app::verification_isolated_material() {
+                    let _ = Shell_NotifyIconW(NIM_DELETE, &tray_data());
+                }
                 let _ = RemoveWindowSubclass(hwnd, Some(subclass), SUBCLASS);
             }
             if !icon.is_invalid() {

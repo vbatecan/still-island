@@ -32,6 +32,14 @@ pub(super) fn blocks_live_input() -> bool {
     enabled() || has_arg("--benchmark")
 }
 pub(super) fn setup(app: &Rc<RefCell<App>>) -> slint::Timer {
+    if verification_isolated_material() && has_arg("--verify-light-readouts") {
+        let weak = Rc::downgrade(app);
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            if let Some(app) = weak.upgrade() {
+                control_center_verification::publish_backdrop(&app, true, false);
+            }
+        });
+    }
     if has_arg("--verify-surface") {
         return slint::Timer::default();
     }
@@ -362,10 +370,12 @@ fn verify_interactions(app: &Rc<RefCell<App>>) {
                         app.borrow().state == IslandState::Timer,
                         "timer controls expand",
                     );
+                    check(ui.get_reveal() > 0.98, "timer controls reach full opacity");
                     capture("timer-controls");
                 }
                 12 => {
                     ui.invoke_timer_toggle();
+                    capture("timer-running-controls");
                     ui.invoke_hover(false);
                 }
                 13 => {
@@ -381,6 +391,7 @@ fn verify_interactions(app: &Rc<RefCell<App>>) {
                         !ui.get_timer_running() && ui.get_timer_label() == "0:03",
                         "paused timer preserves remainder",
                     );
+                    capture("timer-paused");
                     ui.invoke_timer_toggle();
                 }
                 16 => {
@@ -401,8 +412,8 @@ fn verify_interactions(app: &Rc<RefCell<App>>) {
                 }
                 18 => {
                     check(
-                        app.borrow().state == IslandState::ControlCenter,
-                        "new hover visit opens Control Center after countdown",
+                        app.borrow().state == IslandState::Timer,
+                        "new hover visit reopens the remembered Timer page after countdown",
                     );
                     ui.invoke_pointer_interaction(true);
                     ui.invoke_hover(false);

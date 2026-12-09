@@ -4,9 +4,11 @@ use crate::services::battery::{BatteryActivity, BatteryEventKind, BatterySnapsho
 
 pub(super) fn setup(app: &Rc<RefCell<App>>) {
     // Leave time for the native window to attach before injecting a preview.
-    for (step, delay) in [700, 1500, 2000, 2700, 3300, 4700, 6200]
-        .into_iter()
-        .enumerate()
+    for (step, delay) in [
+        700, 1500, 2000, 2700, 2950, 3300, 3500, 3800, 4000, 4300, 4600, 5800, 7300,
+    ]
+    .into_iter()
+    .enumerate()
     {
         let weak = Rc::downgrade(app);
         slint::Timer::single_shot(Duration::from_millis(delay), move || {
@@ -55,10 +57,32 @@ pub(super) fn setup(app: &Rc<RefCell<App>>) {
                 2 => transition(&app, IslandState::Battery),
                 3 => {
                     check(app.borrow().state == IslandState::Battery, "details expand");
+                    check(ui.get_reveal() > 0.98, "details reach full opacity");
                     capture("battery-details");
                 }
-                4 => transition(&app, IslandState::Idle),
+                4 => update_battery(&app, BatterySnapshot::from_raw(1, 8, 82)),
                 5 => {
+                    check(
+                        ui.get_battery_power_label() == "Charging",
+                        "charging status",
+                    );
+                    capture("battery-charging");
+                }
+                6 => update_battery(&app, BatterySnapshot::from_raw(1, 1, 100)),
+                7 => {
+                    check(
+                        ui.get_battery_percent_label() == "100%",
+                        "full battery level",
+                    );
+                    capture("battery-full");
+                }
+                8 => update_battery(&app, BatterySnapshot::from_raw(1, 0, 255)),
+                9 => {
+                    check(!ui.get_battery_level_known(), "unknown battery level");
+                    capture("battery-level-unavailable");
+                }
+                10 => transition(&app, IslandState::Idle),
+                11 => {
                     check(
                         app.borrow().state == IslandState::Idle,
                         "preview dismisses and restores idle",

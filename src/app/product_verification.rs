@@ -129,9 +129,9 @@ pub(super) fn setup(app: &Rc<RefCell<App>>) {
                     );
                     pages::open(&app, crate::navigation::Page::Home);
                     for page in [
+                        crate::navigation::Page::ControlCenter,
                         crate::navigation::Page::Media,
                         crate::navigation::Page::Timer,
-                        crate::navigation::Page::ControlCenter,
                     ] {
                         app.borrow_mut().page_wheel.reset();
                         let result = page_verification::send_wheel(

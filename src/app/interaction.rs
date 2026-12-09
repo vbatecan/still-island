@@ -65,19 +65,24 @@ pub(super) fn wire(app: &Rc<RefCell<App>>, ui: &IslandWindow) {
     {
         let app = app.clone();
         ui.on_timer_toggle(move || {
-            let mut a = app.borrow_mut();
-            let now = a.now();
-            a.countdown_revision = a.countdown_revision.wrapping_add(1);
-            if a.countdown.snapshot(now).running {
-                a.countdown.pause(now);
-            } else {
-                a.countdown.start(now);
-            }
-            a.countdown_engaged = true;
-            drop(a);
+            let was_running = {
+                let mut a = app.borrow_mut();
+                let now = a.now();
+                let was_running = a.countdown.snapshot(now).running;
+                a.countdown_revision = a.countdown_revision.wrapping_add(1);
+                if was_running {
+                    a.countdown.pause(now);
+                } else {
+                    a.countdown.start(now);
+                }
+                a.countdown_engaged = true;
+                was_running
+            };
             sync_countdown(&app);
-            // Starting from controls returns the countdown to its compact form.
-            transition(&app, IslandState::Idle);
+            // Starting or resuming returns the countdown to its compact form; pausing keeps controls open.
+            if !was_running {
+                transition(&app, IslandState::Idle);
+            }
         });
     }
     {
@@ -425,7 +430,7 @@ pub(super) fn schedule_hover(app: &Rc<RefCell<App>>) {
                             a.hover, a.hidden, a.settings_visible, a.coordinator.panel_open(), a.state, a.hover_intent));
                     }
                     if eligible && ready {
-                        a.coordinator.open_default(now);
+                        a.coordinator.open_hover(now);
                     }
                     drop(a);
                     sync_presentation(&app);
@@ -515,6 +520,8 @@ pub(super) fn sync_countdown(app: &Rc<RefCell<App>>) {
                 snapshot.running && ui.get_timer_seconds() == snapshot.remaining_seconds as i32 + 1;
             let cells = time_label(snapshot.duration_seconds as f64).len();
             if previous.as_str() != label || ui.get_timer_digits().row_count() == 0 {
+                ui.set_timer_visible_cells(label.len() as i32);
+                ui.set_timer_previous_visible_cells(previous.len() as i32);
                 ui.set_timer_digits(slint::ModelRc::from(Rc::new(slint::VecModel::from(
                     illustrations::digits(previous.as_str(), &label, cells),
                 ))));

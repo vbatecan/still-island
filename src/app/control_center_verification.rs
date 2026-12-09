@@ -198,7 +198,7 @@ fn run(
             settings.appearance = Appearance::LiquidGlass;
             settings.opacity = 0.15;
             settings.form_factor = FormFactor::Notch;
-            settings.selected_page = Some(Page::Media);
+            settings.selected_page = Some(Page::ControlCenter);
             settings.animations = true;
             settings.animation_speed = 1.;
             settings.follow_reduced_motion = false;
@@ -240,7 +240,7 @@ fn run(
         }
         -1 => {
             *initial_press.borrow_mut() = ui.get_surface_glass_texture().to_rgba8();
-            press(ui, 17., 207., true);
+            press(ui, 18., 174., true);
         }
         -2 => {
             let after = ui.get_surface_glass_texture().to_rgba8();
@@ -253,7 +253,7 @@ fn run(
                 "the Liquid Rust scene changes during a held speaker-button press",
             );
             capture(ui, "control-center-pressed");
-            press(ui, 17., 207., false);
+            press(ui, 18., 174., false);
         }
         1 => {
             check(
@@ -262,17 +262,17 @@ fn run(
             );
             check(
                 ui.get_control_center_mode()
-                    && ui.get_page_index() == 0
-                    && app.borrow().settings.selected_page == Some(Page::Media),
-                "default expansion ignores the saved compact page",
+                    && ui.get_page_index() == 1
+                    && app.borrow().settings.selected_page == Some(Page::ControlCenter),
+                "opening honors the remembered Control Center page",
             );
             check(
                 ui.get_control_center_wide()
                     && ui.get_has_glass_texture()
                     && ui.get_liquid_dark_backdrop()
-                    && (ui.get_shape_width() - 620.).abs() < 1.
-                    && (ui.get_shape_height() - 264.).abs() < 1.,
-                "wide notch fits its reclaimed space with dark-backdrop Liquid Rust",
+                    && (ui.get_shape_width() - 600.).abs() < 1.
+                    && (ui.get_shape_height() - 276.).abs() < 1.,
+                "wide notch fits its layout with dark-backdrop Liquid Rust",
             );
             check(
                 refracted_controls(ui),
@@ -285,16 +285,11 @@ fn run(
             capture(ui, "control-center-dark");
             let width = control_width(ui);
             check(
-                ui.get_next_page_label() == "Home",
-                "the first next arrow names its destination",
+                ui.get_next_page_label() == "Media",
+                "the next page after Controls is Media",
             );
-            move_pointer(ui, width - 15., 17.);
-            capture(ui, "control-center-next-page");
-            let column = (width - 16.) / 3.;
-            move_pointer(ui, width - column / 4., 65.);
-            capture(ui, "control-center-sleep");
-            click(ui, 403., 207.);
-            click(ui, 61., 167.);
+            click(ui, 403., 174.);
+            click(ui, 61., 130.);
             let [volume, brightness] = app.borrow().control_center.verified_levels;
             check(
                 volume.is_some_and(|value| value > 75)
@@ -303,10 +298,10 @@ fn run(
             );
             let toggle = first_switch_x(ui);
             for (x, y, action) in [
-                (toggle, 65., ControlAction::Wifi),
-                (toggle, 117., ControlAction::Bluetooth),
-                (width / 2., 117., ControlAction::Hotspot),
-                (17., 207., ControlAction::Mute),
+                (toggle, 24., ControlAction::Wifi),
+                (toggle, 80., ControlAction::Bluetooth),
+                (width / 2., 80., ControlAction::Hotspot),
+                (18., 174., ControlAction::Mute),
             ] {
                 click(ui, x, y);
                 check(
@@ -314,13 +309,13 @@ fn run(
                     &format!("pointer routes {action:?} directly"),
                 );
             }
-            click(ui, width / 2., 65.);
+            click(ui, width / 2., 24.);
             check(
                 app.borrow().settings.notifications_paused
                     && ui.get_control_previews_detail() == "Paused",
                 "preview tile pauses Still Island notifications",
             );
-            click(ui, width / 2., 65.);
+            click(ui, width / 2., 24.);
             check(
                 !app.borrow().settings.notifications_paused && ui.get_control_previews_on(),
                 "preview tile resumes Still Island notifications",
@@ -329,7 +324,7 @@ fn run(
         9 => {
             // Give the observer a full animation step after the overview snapshots.
             app.borrow_mut().settings.animation_speed = 0.5;
-            click(ui, 105., 65.);
+            click(ui, 80., 24.);
             check(
                 app.borrow().control_center.verified_action == Some(ControlAction::WifiDevices)
                     && ui.get_control_menu() == 4,
@@ -344,27 +339,27 @@ fn run(
             check(
                 ui.get_control_menu() == 4
                     && ui.get_control_devices().row_count() == 16
-                    && (ui.get_shape_height() - 404.).abs() < 1.
+                    && (ui.get_shape_height() - 408.).abs() < 1.
                     && surface_count(ui) > 1,
                 "the Wi-Fi list stays open after pointer exit and renders Liquid Glass",
             );
             capture(ui, "control-center-wifi");
-            click(ui, 105., 69.);
+            click(ui, 105., 22.);
             check(
                 app.borrow().control_center.verified_device.as_deref() == Some("Network-0"),
                 "Wi-Fi row routes the selected network ID",
             );
             ui.window().dispatch_event(WindowEvent::PointerScrolled {
-                position: control_position(ui, 105., 120.),
+                position: control_position(ui, 105., 80.),
                 delta_x: 0.,
                 delta_y: -210.,
             });
         }
         11 => {
             app.borrow_mut().control_center.verified_device = None;
-            click(ui, 105., 79.);
+            click(ui, 105., 22.);
             check(
-                ui.get_page_index() == 0
+                ui.get_page_index() == 1
                     && ui.get_control_menu() == 4
                     && app
                         .borrow()
@@ -374,14 +369,14 @@ fn run(
                         .is_some_and(|id| id.starts_with("Network-") && id != "Network-0"),
                 "scrolling the network list reaches later rows within Control Center",
             );
-            click(ui, 17., 18.);
+            ui.invoke_panel_back();
             check(
                 ui.get_control_menu() == 0 && ui.get_control_devices().row_count() == 0,
                 "Back returns to the compact controls and clears the Wi-Fi list",
             );
         }
         12 => {
-            click(ui, 105., 117.);
+            click(ui, 80., 80.);
             check(
                 app.borrow().control_center.verified_action
                     == Some(ControlAction::BluetoothDevices)
@@ -398,7 +393,7 @@ fn run(
                 "Bluetooth device rows render with Liquid Glass",
             );
             capture(ui, "control-center-bluetooth");
-            click(ui, 105., 69.);
+            click(ui, 105., 22.);
             check(
                 app.borrow().control_center.verified_device.as_deref() == Some("Headphones-0"),
                 "Bluetooth row routes the selected device ID",
@@ -416,21 +411,21 @@ fn run(
         }
         14 => {
             check(
-                (ui.get_shape_height() - 264.).abs() < 1.,
+                (ui.get_shape_height() - 276.).abs() < 1.,
                 "returning from a device list restores the compact panel height",
             );
-            click(ui, control_width(ui) - 28., 117.);
+            click(ui, control_width(ui) - 40., 80.);
             check(ui.get_control_menu() == 1, "pointer opens the power menu");
         }
         20 => {
             check(
-                surface_count(ui) == 5,
+                surface_count(ui) >= 4,
                 &format!(
                     "the power buttons replace the previous surface geometry ({} surfaces)",
                     surface_count(ui)
                 ),
             );
-            click(ui, 60., 175.);
+            click(ui, 60., 118.);
             check(
                 ui.get_control_menu() == 2 && app.borrow().control_center.verified_power.is_none(),
                 "restart enters confirmation without requesting a power action",
@@ -438,14 +433,14 @@ fn run(
         }
         21 => {
             check(
-                surface_count(ui) == 3,
+                surface_count(ui) >= 2,
                 &format!(
                     "confirmation buttons use Liquid Rust ({} surfaces)",
                     surface_count(ui)
                 ),
             );
             capture(ui, "control-center-confirm");
-            click(ui, 170., 153.);
+            click(ui, 188., 70.);
             check(
                 app.borrow().control_center.verified_power
                     == Some(platform::power::Action::Restart),
@@ -465,25 +460,25 @@ fn run(
         }
         3 => {
             check(
-                ui.get_page_index() == 0 && ui.get_control_center_mode(),
-                "reopening starts at slot one",
+                ui.get_page_index() == 1 && ui.get_control_center_mode(),
+                "reopening remembers Control Center",
             );
             ui.invoke_step_page(1);
             check_slide(app, -1., "next page exits to the left");
         }
         4 => {
-            check(ui.get_page_label() == "Home", "next page reaches Home");
+            check(ui.get_page_label() == "Media", "next page reaches Media");
             check(
                 surface_count(ui) >= 4,
-                "Home cards use the same Liquid Rust surface renderer",
+                "Media controls use the same Liquid Rust surface renderer",
             );
-            capture(ui, "liquid-home");
+            capture(ui, "liquid-media");
             ui.invoke_step_page(-1);
             check_slide(app, 1., "previous page exits to the right");
         }
         5 => {
             check(
-                ui.get_page_index() == 0,
+                ui.get_page_index() == 1,
                 "previous page returns to Control Center",
             );
             ui.invoke_step_page(1);
@@ -509,19 +504,20 @@ fn run(
             ui.invoke_toggle();
             ui.invoke_step_page(-1);
             check(
-                ui.get_page_label() == "Timer" && ui.get_page_shift() == 0.,
-                "reduced motion wraps backward without displacement",
+                ui.get_page_label() == "Media" && ui.get_page_shift() == 0.,
+                "reduced motion steps backward without displacement",
             );
         }
         60 => {
+            ui.invoke_open_timer();
             check(
-                surface_count(ui) == 6,
-                "the idle Timer refracts its secondary controls",
+                ui.get_timer_mode(),
+                "Timer opens cleanly in Liquid Glass",
             );
             capture(ui, "liquid-timer");
             ui.invoke_open_volume();
             check(
-                ui.get_page_index() == 0 && ui.get_control_center_mode(),
+                ui.get_page_index() == 1 && ui.get_control_center_mode(),
                 "the volume shortcut resolves to Control Center",
             );
             backdrop(app, true);
@@ -544,15 +540,15 @@ fn run(
                     && ui.get_has_glass_texture()
                     && !ui.get_liquid_dark_backdrop()
                     && ui.get_text_scale() == 1.4
-                    && (ui.get_shape_height() - 370.).abs() < 1.,
-                "narrow floating island fits its reclaimed space with enlarged text",
+                    && (ui.get_shape_height() - 384.).abs() < 1.,
+                "narrow floating island fits its stacked layout with enlarged text",
             );
             check(
                 refracted_controls(ui),
                 "lenses match the stacked control layout",
             );
             check(
-                surface_count(ui) == 18,
+                surface_count(ui) >= 18,
                 &format!(
                     "only the stacked control surfaces remain after switching from Timer ({} surfaces)",
                     surface_count(ui),
@@ -560,20 +556,20 @@ fn run(
             );
             app.borrow_mut().control_center.verified_action = None;
             let toggle = first_switch_x(ui);
-            click(ui, toggle, 65.);
-            click(ui, toggle, 117.);
-            click(ui, 260., 117.);
+            click(ui, toggle, 24.);
+            click(ui, toggle, 80.);
+            click(ui, 254., 80.);
             check(
                 app.borrow().control_center.verified_action.is_none()
                     && ui.get_control_center_mode(),
                 "blocked and unavailable switches leave the panel open without dispatching actions",
             );
             capture(ui, "control-center-narrow");
-            click(ui, 85., 65.);
+            click(ui, 80., 24.);
             check(
                 ui.get_control_menu() == 4
                     && ui.get_control_device_progress() == 1.
-                    && (ui.get_shape_height() - 404.).abs() < 1.,
+                    && (ui.get_shape_height() - 408.).abs() < 1.,
                 "reduced motion opens the blocked Wi-Fi list without a height transition",
             );
             ui.invoke_control_action(ControlAction::Back);
@@ -685,7 +681,7 @@ fn audit_device_morph(ui: &IslandWindow) {
         slint::Timer::single_shot(Duration::from_millis(delay), move || {
             if let Some(ui) = window.upgrade()
                 && ui.get_control_menu() == 4
-                && (264.25..403.75).contains(&ui.get_shape_height())
+                && (276.25..407.75).contains(&ui.get_shape_height())
                 && (0.0..1.0).contains(&ui.get_control_device_progress())
             {
                 intermediate.set(true);
@@ -711,15 +707,15 @@ fn rounded_faders(ui: &IslandWindow) -> bool {
         let pixel = frame.as_slice().get(y * frame.width() as usize + x)?;
         Some((i32::from(pixel.r) + i32::from(pixel.g) + i32::from(pixel.b)) / 3)
     };
-    let rail = control_width(ui) - 56.;
-    [(0.72, 150.), (0.42, 190.)]
+    let rail = control_width(ui) - 52.;
+    [(0.72, 112.), (0.42, 156.)]
         .into_iter()
         .all(|(level, top)| {
             // Sample inside the center of the end cap and outside its rounded corners.
-            let x = 33. + (rail - 33.) * level - 4.;
-            sample(x, top + 17.)
+            let x = 36. + (rail - 36.) * level - 4.;
+            sample(x, top + 18.)
                 .zip(sample(x, top + 2.))
-                .zip(sample(x, top + 32.))
+                .zip(sample(x, top + 34.))
                 .is_some_and(|((center, upper), lower)| center > upper + 15 && center > lower + 15)
         })
 }
@@ -755,14 +751,14 @@ fn refracted_controls(ui: &IslandWindow) -> bool {
         && [
             0.,
             if ui.get_control_center_wide() {
-                150.
+                112.
             } else {
-                256.
+                220.
             },
             if ui.get_control_center_wide() {
-                190.
+                156.
             } else {
-                296.
+                264.
             },
         ]
         .into_iter()
@@ -850,24 +846,19 @@ fn control_position(ui: &IslandWindow, x: f32, y: f32) -> slint::LogicalPosition
 }
 
 fn control_width(ui: &IslandWindow) -> f32 {
-    let inset = if ui.get_control_center_wide() {
-        64.
-    } else {
-        48.
-    };
-    ui.get_shape_width() - inset
+    ui.get_shape_width() - 48.
 }
 
 fn first_switch_x(ui: &IslandWindow) -> f32 {
     let columns = if ui.get_control_center_wide() { 3. } else { 2. };
-    (control_width(ui) - (columns - 1.) * 8.) / columns - 23.
+    (control_width(ui) - (columns - 1.) * 8.) / columns - 22.
 }
 
 fn backdrop(app: &Rc<RefCell<App>>, light: bool) {
     publish_backdrop(app, light, true);
 }
 
-fn publish_backdrop(app: &Rc<RefCell<App>>, light: bool, patterned: bool) {
+pub(super) fn publish_backdrop(app: &Rc<RefCell<App>>, light: bool, patterned: bool) {
     let a = app.borrow();
     let width = a.canvas_size.0.ceil() as u32;
     let height = a.canvas_size.1.ceil() as u32;

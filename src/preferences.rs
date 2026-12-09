@@ -114,9 +114,9 @@ fn read_liquid_glass(ui: &SettingsWindow) -> LiquidGlassSettings {
 }
 
 fn preview_backdrop() -> crate::material::Backdrop {
-    // The same slate gradient sits behind the preview in settings.slint.
-    const DARK: [u8; 3] = [0x44, 0x54, 0x63];
-    const LIGHT: [u8; 3] = [0x8b, 0x9b, 0xa7];
+    // The same graphite gradient sits behind the preview in settings.slint.
+    const DARK: [u8; 3] = [0x20, 0x21, 0x26];
+    const LIGHT: [u8; 3] = [0x30, 0x32, 0x3a];
     let width = 512;
     let height = 256;
     let mut row = Vec::with_capacity(width as usize * 4);

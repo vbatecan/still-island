@@ -38,7 +38,9 @@ use settings_ui::{
 };
 use verification::record;
 
-use crate::animation::choreography::{compact_space, expanded_space, launcher_space};
+use crate::animation::choreography::{
+    compact_space, expanded_space, launcher_space, readout_space,
+};
 use crate::{IslandWindow, animation::Spring, platform, settings::Settings, state::IslandState};
 use crate::{
     SettingsWindow,
@@ -419,6 +421,8 @@ impl App {
             launcher_space(self.springs[0].position, self.springs[1].position)
         } else if expanded && self.state == IslandState::ControlCenter {
             1.
+        } else if expanded && matches!(self.state, IslandState::Timer | IslandState::Battery) {
+            readout_space(self.springs[0].position, self.springs[1].position)
         } else if expanded {
             expanded_space(self.springs[0].position, self.springs[1].position)
         } else {
@@ -541,6 +545,8 @@ impl App {
         } else if ui.get_control_center_mode() {
             // Control Center gates its reveal against its own layout dimensions.
             1.
+        } else if ui.get_timer_mode() || ui.get_battery_mode() {
+            readout_space(width, height)
         } else {
             expanded_space(width, height)
         };
@@ -829,6 +835,65 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         let app = app.clone();
         ui.on_step_page(move |direction| pages::step(&app, direction));
+    }
+    {
+        let app = app.clone();
+        ui.on_select_page(move |tab| {
+            let page = match tab {
+                0 => crate::navigation::Page::Home,
+                1 => crate::navigation::Page::ControlCenter,
+                2 => crate::navigation::Page::Media,
+                3 => crate::navigation::Page::Timer,
+                4 => {
+                    let target = pages::available(&app).into_iter().find_map(|(page, _)| {
+                        matches!(page, crate::navigation::Page::Plugin { .. }).then_some(page)
+                    });
+                    if let Some(page) = target {
+                        pages::open(&app, page);
+                    } else if let Some(ui) = app.borrow().ui.upgrade() {
+                        ui.invoke_open_plugins();
+                    }
+                    return;
+                }
+                _ => return,
+            };
+            pages::open(&app, page);
+        });
+    }
+    {
+        let app = app.clone();
+        ui.on_panel_back(move || {
+            if control_center::back(&app) {
+                return;
+            }
+            let content = app.borrow().presentation.as_ref().map(|p| p.content.clone());
+            match content {
+                Some(Content::PluginPanel) => {
+                    let view_open = app
+                        .borrow()
+                        .ui
+                        .upgrade()
+                        .is_some_and(|ui| ui.get_plugin_view_open());
+                    if view_open {
+                        if let Some(ui) = app.borrow().ui.upgrade() {
+                            ui.invoke_open_plugins();
+                        }
+                    } else {
+                        pages::open(&app, crate::navigation::Page::Home);
+                    }
+                }
+                Some(Content::BatteryPanel | Content::ExpandedNotification(..)) => {
+                    pages::open(&app, crate::navigation::Page::Home);
+                }
+                _ => {}
+            }
+        });
+    }
+    {
+        let app = app.clone();
+        ui.on_control_refresh(move || {
+            control_center::refresh_current_devices(&app);
+        });
     }
     {
         let app = app.clone();

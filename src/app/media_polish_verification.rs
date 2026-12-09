@@ -155,13 +155,15 @@ pub(super) fn setup(app: &Rc<RefCell<App>>) {
                 8 => {
                     capture(&ui, "media-polish-volume-large-text");
                     transition(&app, IslandState::Battery);
-                    ui.set_battery_percent_label("82%".into());
-                    ui.set_battery_power_label("Connected to power".into());
-                    ui.set_battery_level(0.82);
+                    update_battery(
+                        &app,
+                        crate::services::battery::BatterySnapshot::from_raw(1, 1, 100),
+                    );
                 }
                 9 => {
                     capture(&ui, "media-polish-battery-large-text");
                     transition(&app, IslandState::Timer);
+                    ui.invoke_timer_set_duration(86_400);
                 }
                 10 => {
                     capture(&ui, "media-polish-timer-large-text");

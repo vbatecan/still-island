@@ -564,8 +564,9 @@ pub(super) fn configure_material(app: &Rc<RefCell<App>>) {
         record(&format!("Native backdrop configuration failed: {error}"));
     }
     if verification_isolated_material()
-        && verification::has_arg("--verify-control-center")
         && !verification::has_arg("--verify-live-material")
+        && (verification::has_arg("--verify-control-center")
+            || verification::has_arg("--verify-light-readouts"))
     {
         // The owned renderer fixture supplies its own light and dark frames.
         return;

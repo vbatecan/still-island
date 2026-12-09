@@ -1,3 +1,4 @@
+import { Theme } from "theme.slint";
 import { TextButton, ProgressTrack } from "controls.slint";
 import { DigitFrame, RollingTime } from "illustrations.slint";
 
@@ -7,6 +8,8 @@ export component CountdownPanel inherits Rectangle {
     in property <bool> light-material;
     in property <float> glass-exposure;
     in property <[DigitFrame]> digits;
+    in property <int> visible-cells;
+    in property <int> previous-visible-cells;
     in property <string> time-label;
     in property <float> digit-roll;
     in property <int> draft-minutes;
@@ -21,31 +24,39 @@ export component CountdownPanel inherits Rectangle {
 
     private property <length> unit: 1px * root.ui-scale;
     private property <length> font-unit: root.unit * root.text-scale;
-    private property <length> heading-height: max(39 * root.unit, 39 * root.font-unit);
-    private property <color> ink: root.light-material ? #202024 : white;
-    private property <color> finished-ink: root.light-material ? #76520e : #f1d795;
-    width: 312 * root.unit;
-    height: root.heading-height + 61 * root.unit;
+    private property <length> heading-height: 44 * max(root.unit, root.font-unit);
+    private property <length> step-slot: min(40 * root.unit, root.width / 5);
+    private property <length> readout-width: root.width - 2 * root.step-slot;
+    private property <length> controls-width: min(root.width, 280 * root.unit);
+    private property <length> controls-left: (root.width - root.controls-width) / 2;
+    private property <length> preset-width: (root.controls-width - 16 * root.unit) / 3;
+    private property <color> ink: root.light-material ? Theme.text-primary-light : Theme.text-primary-dark;
+    private property <color> finished-ink: root.light-material ? Theme.warning-light : Theme.warning-dark;
+    width: 368 * root.unit;
+    height: root.heading-height + 72 * root.unit;
 
     Text {
         visible: root.finished;
         opacity: 1 - root.digit-roll;
-        x: 0px; y: 0px; width: 236 * root.unit; height: root.heading-height;
+        x: root.step-slot; y: 0px; width: root.readout-width; height: root.heading-height;
         text: "Time is up";
         vertical-alignment: center;
+        horizontal-alignment: center;
         overflow: elide;
         color: root.finished-ink;
-        font-size: 26 * root.font-unit;
+        font-size: 24 * root.font-unit;
         font-weight: 600;
     }
-    time := RollingTime {
+    RollingTime {
         visible: !root.finished || root.digit-roll > 0.001;
-        x: root.running || root.finished ? 0px : 39 * root.unit;
+        x: root.step-slot;
         y: 0px;
-        width: min(194 * root.unit, root.digits.length * self.font-size * 0.62);
+        width: root.readout-width;
         height: root.heading-height;
-        font-size: (root.finished ? 26 : 31) * root.font-unit;
+        font-size: min(32 * root.font-unit, self.width / (max(1, root.digits.length) * 0.54));
         digits: root.digits;
+        visible-cells: root.visible-cells;
+        previous-visible-cells: root.previous-visible-cells;
         roll: root.digit-roll;
         ink: root.finished ? root.finished-ink : root.ink;
         accessible-role: AccessibleRole.text;
@@ -53,9 +64,9 @@ export component CountdownPanel inherits Rectangle {
     }
     TextButton {
         visible: !root.running;
-        x: root.finished ? parent.width - 67 * root.unit : 0px;
+        x: root.controls-left;
         y: (root.heading-height - self.height) / 2;
-        width: 29 * root.unit; height: 27 * root.unit;
+        width: 32 * root.unit; height: 32 * root.unit;
         label: "−"; action-label: "Subtract one minute";
         enabled: root.draft-minutes > 1;
         ui-scale: root.ui-scale; text-scale: root.text-scale; light-material: root.light-material;
@@ -65,9 +76,9 @@ export component CountdownPanel inherits Rectangle {
     }
     TextButton {
         visible: !root.running;
-        x: root.finished ? parent.width - self.width : time.x + time.width + 10 * root.unit;
+        x: root.controls-left + root.controls-width - self.width;
         y: (root.heading-height - self.height) / 2;
-        width: 29 * root.unit; height: 27 * root.unit;
+        width: 32 * root.unit; height: 32 * root.unit;
         label: "+"; action-label: "Add one minute";
         enabled: root.draft-minutes < 1440;
         ui-scale: root.ui-scale; text-scale: root.text-scale; light-material: root.light-material;
@@ -75,39 +86,31 @@ export component CountdownPanel inherits Rectangle {
         interaction(down) => { root.interaction(down); }
         clicked => { root.configure(root.draft-minutes + 1); }
     }
-    Text {
-        visible: root.paused;
-        x: parent.width - self.width; y: 0px;
-        width: 47 * root.unit; height: root.heading-height;
-        text: "Paused";
-        font-size: 10 * root.font-unit;
-        horizontal-alignment: right;
-        vertical-alignment: center;
-        color: root.light-material ? #4b4b54 : #b3b3bf;
-    }
     ProgressTrack {
         visible: root.running || root.paused || root.finished;
-        x: 0px; y: root.heading-height + 2 * root.unit;
-        width: parent.width; height: 2 * root.unit;
+        x: root.controls-left; y: root.heading-height + (root.running ? 16 : 2) * root.unit;
+        width: root.controls-width; height: 4 * root.unit;
         ui-scale: root.ui-scale; light-material: root.light-material;
         glass-exposure: self.visible ? root.glass-exposure : 0;
         value: root.progress;
         fill-color: root.finished ? root.finished-ink : root.ink;
     }
     for minutes[index] in [1, 5, 15] : TextButton {
-        x: index * 62 * root.unit;
-        y: root.heading-height + 9 * root.unit;
-        width: 56 * root.unit; height: 21 * root.unit;
+        visible: !root.running;
+        x: root.controls-left + index * (root.preset-width + 8 * root.unit);
+        y: root.heading-height + 8 * root.unit;
+        width: root.preset-width; height: 28 * root.unit;
+        border-radius: Theme.radius-chip * root.unit;
         label: minutes + " min";
         enabled: !root.running;
         ui-scale: root.ui-scale; text-scale: root.text-scale; light-material: root.light-material;
-        glass-exposure: root.glass-exposure;
+        glass-exposure: self.visible ? root.glass-exposure : 0;
         interaction(down) => { root.interaction(down); }
         clicked => { root.configure(minutes); }
     }
     TextButton {
-        x: 0px; y: root.heading-height + 35 * root.unit;
-        width: 200 * root.unit; height: 26 * root.unit;
+        x: root.controls-left; y: root.heading-height + 40 * root.unit;
+        width: (root.controls-width - 8 * root.unit) * 0.64; height: 32 * root.unit;
         label: root.running ? "Pause" : root.finished ? "Restart" : root.paused ? "Resume" : "Start";
         primary: true;
         ui-scale: root.ui-scale; text-scale: root.text-scale; light-material: root.light-material;
@@ -115,8 +118,8 @@ export component CountdownPanel inherits Rectangle {
         clicked => { root.toggle(); }
     }
     TextButton {
-        x: 208 * root.unit; y: root.heading-height + 35 * root.unit;
-        width: 104 * root.unit; height: 26 * root.unit;
+        x: root.controls-left + root.controls-width - self.width; y: root.heading-height + 40 * root.unit;
+        width: (root.controls-width - 8 * root.unit) * 0.36; height: 32 * root.unit;
         label: "Reset";
         enabled: root.running || root.paused || root.finished;
         ui-scale: root.ui-scale; text-scale: root.text-scale; light-material: root.light-material;
